@@ -25,21 +25,24 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Decode Keystore & Build Signed Release APK
-        if: ${{ secrets.SIGNING_KEY_BASE64 != '' }}
+      - name: Build Signed Release APK
         env:
           SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$SIGNING_KEY_BASE64" | base64 --decode > app/devforge-release.jks
-          gradle assembleRelease --no-daemon \
-            -Pandroid.injected.signing.store.file=$(pwd)/app/devforge-release.jks \
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-          rm -f app/devforge-release.jks
+          if [ -n "$SIGNING_KEY_BASE64" ]; then
+            echo "$SIGNING_KEY_BASE64" | base64 --decode > app/devforge-release.jks
+            gradle assembleRelease --no-daemon \
+              -Pandroid.injected.signing.store.file=$(pwd)/app/devforge-release.jks \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            rm -f app/devforge-release.jks
+          else
+            echo "Skipping signed release build (secrets not set)"
+          fi
 
       - name: Upload DevForge Debug APK
         uses: actions/upload-artifact@v4
@@ -48,8 +51,9 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload DevForge Signed Release APK
-        if: ${{ secrets.SIGNING_KEY_BASE64 != '' }}
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: DevForge-release.apk
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: ignore
