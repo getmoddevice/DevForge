@@ -1,0 +1,6 @@
+{
+  "name": "DevForge",
+  "description": "Offline-first Android developer super-app with Unix-style tool piping and networking, parsing, crypto, and system tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
