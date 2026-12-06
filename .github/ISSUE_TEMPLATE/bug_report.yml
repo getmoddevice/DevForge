@@ -1,0 +1,10 @@
+name: Bug Report
+description: Report a bug or crash
+labels: ['bug']
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce & Device Info
+    validations:
+      required: true
