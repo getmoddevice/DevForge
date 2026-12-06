@@ -1,0 +1,1 @@
+DevForge by GETMODDEVICE (Md Jubair) is a 100% offline-first, zero-telemetry Android developer workbench featuring 25 local tools, Unix-style ToolPipe Bus, PC Web-Bridge, and on-device MediaPipe AI Co-Pilot. Contact: getmoddeviceofficial@gmail.com
