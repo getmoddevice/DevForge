@@ -2,6 +2,7 @@ package com.devforge.app.ui.dashboard
 
 import android.app.StatusBarManager
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.EnhancedEncryption
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.Http
@@ -63,6 +65,7 @@ import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -107,8 +110,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -197,6 +202,37 @@ fun DashboardScreen(
                         onOpenAbout = onOpenAbout,
                         onOpenDiagnostics = onOpenDiagnostics
                     )
+                }
+
+                state.recipeFeedback?.let { feedback ->
+                    item {
+                        Surface(
+                            color = EmeraldDim.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, EmeraldTerminal),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("recipe_feedback_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = feedback,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = EmeraldTerminal,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = viewModel::clearRecipeFeedback) {
+                                    Text("OK", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                                }
+                            }
+                        }
+                    }
                 }
 
                 item {
@@ -369,6 +405,7 @@ fun DashboardScreen(
             isRecording = state.isRecordingMacro,
             recordedChain = state.recordedChain,
             lastResult = state.lastMacroResult,
+            recipeFeedback = state.recipeFeedback,
             tileMode = state.tileActionMode,
             tileRequestNotice = tileRequestNotice,
             onStartRecording = viewModel::startRecordingMacro,
@@ -377,6 +414,10 @@ fun DashboardScreen(
             onRunMacro = viewModel::runMacro,
             onSetFavorite = viewModel::setFavoriteMacro,
             onDeleteMacro = viewModel::deleteMacro,
+            onExportRecipeLink = viewModel::exportMacroRecipeLink,
+            onExportRecipeQrJson = viewModel::exportMacroQrJson,
+            onImportRecipe = viewModel::importPipeRecipe,
+            onClearRecipeFeedback = viewModel::clearRecipeFeedback,
             onClearResult = viewModel::clearMacroResult,
             onChangeTileMode = viewModel::setTileActionMode,
             onRequestAddQuickTile = {
@@ -804,6 +845,7 @@ private fun MacrosAndTileSheet(
     isRecording: Boolean,
     recordedChain: List<DevToolId>,
     lastResult: MacroExecutionResult?,
+    recipeFeedback: String?,
     tileMode: QuickTileActionMode,
     tileRequestNotice: String?,
     onStartRecording: () -> Unit,
@@ -812,13 +854,24 @@ private fun MacrosAndTileSheet(
     onRunMacro: (MacroWorkflow) -> Unit,
     onSetFavorite: (Long) -> Unit,
     onDeleteMacro: (Long) -> Unit,
+    onExportRecipeLink: (MacroWorkflow) -> String,
+    onExportRecipeQrJson: (MacroWorkflow) -> String,
+    onImportRecipe: (String) -> Unit,
+    onClearRecipeFeedback: () -> Unit,
     onClearResult: () -> Unit,
     onChangeTileMode: (QuickTileActionMode) -> Unit,
     onRequestAddQuickTile: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     var macroName by remember { mutableStateOf("") }
+    var recipeImportInput by remember { mutableStateOf("") }
+    var exportedRecipeTitle by remember { mutableStateOf<String?>(null) }
+    var exportedDeepLink by remember { mutableStateOf<String?>(null) }
+    var exportedQrJson by remember { mutableStateOf<String?>(null) }
     val builderSteps = remember { mutableStateListOf<DevToolId>() }
     if (builderSteps.isEmpty() && recordedChain.isNotEmpty()) {
         builderSteps.addAll(recordedChain)
@@ -1018,6 +1071,129 @@ private fun MacrosAndTileSheet(
                 }
             }
 
+            if (exportedDeepLink != null && exportedQrJson != null) {
+                item {
+                    Surface(
+                        color = AmoledBlack,
+                        border = BorderStroke(1.dp, CyanElectric),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "SHAREABLE RECIPE: ${exportedRecipeTitle.orEmpty()}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = CyanElectric
+                                )
+                                TextButton(onClick = {
+                                    exportedDeepLink = null
+                                    exportedQrJson = null
+                                }) {
+                                    Text("Close", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                                }
+                            }
+                            Text(
+                                text = exportedDeepLink.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = EmeraldTerminal,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(exportedDeepLink.orEmpty()))
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Copy devforge://", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(exportedQrJson.orEmpty()))
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Copy QR JSON", style = MaterialTheme.typography.labelSmall, color = AmberMetric)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, "DevForge Pipe Recipe: ${exportedRecipeTitle.orEmpty()}")
+                                            putExtra(Intent.EXTRA_TEXT, exportedDeepLink.orEmpty())
+                                        }
+                                        runCatching {
+                                            context.startActivity(Intent.createChooser(shareIntent, "Share Pipe Recipe"))
+                                        }
+                                    }
+                                ) {
+                                    Icon(Icons.Rounded.Share, contentDescription = "Share deep link", tint = EmeraldTerminal, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Surface(
+                    color = SurfaceCard,
+                    border = BorderStroke(1.dp, BorderHairline),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("IMPORT PIPE RECIPE (devforge:// OR QR JSON)", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                        DevMonoTextField(
+                            value = recipeImportInput,
+                            onValueChange = { recipeImportInput = it },
+                            label = "Paste devforge://pipe?recipe=... or JSON",
+                            placeholder = "devforge://pipe?recipe=..."
+                        )
+                        Button(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onImportRecipe(recipeImportInput)
+                                recipeImportInput = ""
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = CyanElectric, contentColor = AmoledBlack),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("import_pipe_recipe_button")
+                        ) {
+                            Text("Import Workflow Recipe", style = MaterialTheme.typography.labelMedium)
+                        }
+                        recipeFeedback?.let { msg ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(msg, style = MaterialTheme.typography.bodySmall, color = EmeraldTerminal, modifier = Modifier.weight(1f))
+                                TextButton(onClick = onClearRecipeFeedback) {
+                                    Text("Dismiss", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 Text("SAVED MACRO WORKFLOWS (${macros.size})", style = MaterialTheme.typography.labelSmall, color = TextMuted)
             }
@@ -1047,6 +1223,14 @@ private fun MacrosAndTileSheet(
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    exportedRecipeTitle = macro.name
+                                    exportedDeepLink = onExportRecipeLink(macro)
+                                    exportedQrJson = onExportRecipeQrJson(macro)
+                                }) {
+                                    Icon(Icons.Rounded.Share, contentDescription = "Share Recipe", tint = CyanElectric)
+                                }
                                 IconButton(onClick = { onSetFavorite(macro.id) }) {
                                     Icon(
                                         imageVector = if (macro.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
@@ -1054,7 +1238,10 @@ private fun MacrosAndTileSheet(
                                         tint = if (macro.isFavorite) AmberMetric else TextMuted
                                     )
                                 }
-                                IconButton(onClick = { onRunMacro(macro) }) {
+                                IconButton(onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onRunMacro(macro)
+                                }) {
                                     Icon(Icons.Rounded.PlayArrow, contentDescription = "Run Macro", tint = EmeraldTerminal)
                                 }
                                 IconButton(onClick = { onDeleteMacro(macro.id) }) {
@@ -1590,6 +1777,7 @@ private fun toolIcon(tool: DevToolId): ImageVector = when (tool) {
     DevToolId.MARKDOWN_PREVIEWER -> Icons.Rounded.Description
     DevToolId.GITHUB_GIST_SYNC -> Icons.Rounded.CloudUpload
     DevToolId.LOCAL_AI_COPILOT -> Icons.Rounded.AutoAwesome
+    DevToolId.PLUGIN_HUB -> Icons.Rounded.Extension
 }
 
 private fun toolAccent(tool: DevToolId): Color = when (tool) {
@@ -1621,4 +1809,5 @@ private fun toolAccent(tool: DevToolId): Color = when (tool) {
     DevToolId.MARKDOWN_PREVIEWER -> CyanElectric
     DevToolId.GITHUB_GIST_SYNC -> VioletAccent
     DevToolId.LOCAL_AI_COPILOT -> VioletAccent
+    DevToolId.PLUGIN_HUB -> EmeraldTerminal
 }

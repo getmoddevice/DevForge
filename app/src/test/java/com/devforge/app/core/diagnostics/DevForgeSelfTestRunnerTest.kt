@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 class DevForgeSelfTestRunnerTest {
 
     @Test
-    fun `all 27 self-test engine diagnostics pass cleanly`() = runTest {
+    fun `all 29 self-test engine diagnostics pass cleanly`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val crypto = KeystoreCryptoManager(context)
         val biometric = BiometricVaultManager(context, crypto)
@@ -31,8 +31,8 @@ class DevForgeSelfTestRunnerTest {
         )
 
         val finalState = runner.runAllChecks().last()
-        assertEquals(27, finalState.totalCount)
-        assertEquals(27, finalState.results.size)
+        assertEquals(29, finalState.totalCount)
+        assertEquals(29, finalState.results.size)
         val failed = finalState.results.filter { !it.passed }
         assertTrue(
             "Expected all checks to pass, failed: ${failed.joinToString { "${it.name}: ${it.errorDetail}" }}",

@@ -24,8 +24,8 @@ enum class DiagnosticFilter(val label: String) {
 data class SelfTestUiState(
     val isRunning: Boolean = false,
     val completedCount: Int = 0,
-    val totalCount: Int = 27,
-    val currentTestName: String = "Ready to verify all 25 engines + core systems",
+    val totalCount: Int = 29,
+    val currentTestName: String = "Ready to verify all 26 tools + core systems",
     val totalDurationMs: Long = 0L,
     val results: List<EngineDiagnosticResult> = emptyList(),
     val selectedFilter: DiagnosticFilter = DiagnosticFilter.ALL,

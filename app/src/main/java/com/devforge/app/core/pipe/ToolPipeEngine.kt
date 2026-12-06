@@ -92,4 +92,19 @@ class ToolPipeEngine @Inject constructor() {
         val fallback = implemented.filter { it !in exact }
         return exact + fallback
     }
+
+    /** Serializes the active recorded chain into a shareable `devforge://pipe?recipe=...` deep link. */
+    fun exportRecordedChainDeepLink(name: String = "Recorded Pipe"): String? {
+        val chain = _recordedToolChain.value
+        if (chain.isEmpty()) return null
+        val recipe = PipeRecipe(
+            name = name.ifBlank { "Recorded Pipe" },
+            description = chain.joinToString(" -> ") { it.title },
+            steps = chain.map { com.devforge.app.core.macro.MacroStep(toolId = it.id) }
+        )
+        return PipeRecipeCodec.encodeToDeepLink(recipe)
+    }
+
+    /** Decodes a shared `devforge://pipe?recipe=...` deep link or QR JSON recipe. */
+    fun decodeRecipe(rawInput: String): Result<PipeRecipe> = PipeRecipeCodec.decode(rawInput)
 }

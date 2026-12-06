@@ -1,6 +1,7 @@
 package com.devforge.app.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -37,6 +38,7 @@ import com.devforge.app.ui.module4.gist.GistSyncScreen
 import com.devforge.app.ui.module4.hardware.HardwareProfilerScreen
 import com.devforge.app.ui.module4.markdown.MarkdownPreviewScreen
 import com.devforge.app.ui.tools.ai.LocalAiCopilotScreen
+import com.devforge.app.ui.tools.plugins.PluginHubScreen
 import kotlinx.serialization.Serializable
 
 sealed interface DevForgeRoute {
@@ -70,15 +72,26 @@ sealed interface DevForgeRoute {
     @Serializable data object MarkdownPreviewer : DevForgeRoute
     @Serializable data object GithubGistSync : DevForgeRoute
     @Serializable data object LocalAiCopilot : DevForgeRoute
+    @Serializable data object PluginHub : DevForgeRoute
     @Serializable data object AboutBrand : DevForgeRoute
     @Serializable data object SelfTestDiagnostics : DevForgeRoute
 }
 
 @Composable
-fun DevForgeNavHost() {
+fun DevForgeNavHost(
+    pendingRecipeUri: String? = null,
+    onConsumeRecipeUri: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val dashboardViewModel: DashboardViewModel = hiltViewModel()
     val pipeEngine: ToolPipeEngine = dashboardViewModel.toolPipeEngine
+
+    LaunchedEffect(pendingRecipeUri) {
+        val uri = pendingRecipeUri ?: return@LaunchedEffect
+        dashboardViewModel.importPipeRecipe(uri)
+        navController.popBackStack(DevForgeRoute.Dashboard, inclusive = false)
+        onConsumeRecipeUri()
+    }
 
     val navigateToTool: (DevToolId) -> Unit = { toolId ->
         navController.navigate(toolId.toRoute())
@@ -185,6 +198,9 @@ fun DevForgeNavHost() {
         composable<DevForgeRoute.LocalAiCopilot> {
             LocalAiCopilotScreen(onBack = popBack, onPipeToTool = pipeToTool)
         }
+        composable<DevForgeRoute.PluginHub> {
+            PluginHubScreen(onBack = popBack, onPipeToTool = pipeToTool)
+        }
         composable<DevForgeRoute.AboutBrand> {
             AboutBrandScreen(
                 appName = "DevForge",
@@ -224,4 +240,5 @@ private fun DevToolId.toRoute(): DevForgeRoute = when (this) {
     DevToolId.MARKDOWN_PREVIEWER -> DevForgeRoute.MarkdownPreviewer
     DevToolId.GITHUB_GIST_SYNC -> DevForgeRoute.GithubGistSync
     DevToolId.LOCAL_AI_COPILOT -> DevForgeRoute.LocalAiCopilot
+    DevToolId.PLUGIN_HUB -> DevForgeRoute.PluginHub
 }

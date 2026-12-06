@@ -281,6 +281,21 @@ enum class DevToolId(
             PipePayload.MIME_MARKDOWN,
             PipePayload.MIME_JWT
         )
+    ),
+    PLUGIN_HUB(
+        id = "plugin_hub",
+        module = DevModule.SYSTEM_UTILITIES,
+        title = "Plugin Hub (Community)",
+        subtitle = "Sandboxed JSON plugins, Base58 & Bech32",
+        badge = "PLUGINS",
+        producesMimeType = PipePayload.MIME_TEXT_PLAIN,
+        acceptedMimeTypes = setOf(
+            PipePayload.MIME_TEXT_PLAIN,
+            PipePayload.MIME_JSON,
+            PipePayload.MIME_CODE,
+            PipePayload.MIME_MARKDOWN,
+            PipePayload.MIME_URL
+        )
     );
 
     companion object {

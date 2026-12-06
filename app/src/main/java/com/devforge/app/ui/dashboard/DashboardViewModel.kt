@@ -11,6 +11,7 @@ import com.devforge.app.core.macro.MacroWorkflow
 import com.devforge.app.core.pipe.DevModule
 import com.devforge.app.core.pipe.DevToolId
 import com.devforge.app.core.pipe.PipePayload
+import com.devforge.app.core.pipe.PipeRecipeCodec
 import com.devforge.app.core.pipe.ToolPipeEngine
 import com.devforge.app.core.security.KeystoreCryptoManager
 import com.devforge.app.core.security.KeystoreSecurityLevel
@@ -39,7 +40,8 @@ data class DashboardUiState(
     val isRecordingMacro: Boolean = false,
     val recordedChain: List<DevToolId> = emptyList(),
     val lastMacroResult: MacroExecutionResult? = null,
-    val tileActionMode: QuickTileActionMode = QuickTileActionMode.WEB_BRIDGE
+    val tileActionMode: QuickTileActionMode = QuickTileActionMode.WEB_BRIDGE,
+    val recipeFeedback: String? = null
 )
 
 @HiltViewModel
@@ -58,6 +60,7 @@ class DashboardViewModel @Inject constructor(
     private val _keystoreLevel = MutableStateFlow(KeystoreSecurityLevel.SOFTWARE)
     private val _lastMacroResult = MutableStateFlow<MacroExecutionResult?>(null)
     private val _tileActionMode = MutableStateFlow(repository.getTileActionMode())
+    private val _recipeFeedback = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<DashboardUiState> = combine(
         combine(_searchQuery, _selectedModule, repository.pinnedToolIds, toolPipeEngine.activePayload, _keystoreLevel) {
@@ -70,7 +73,8 @@ class DashboardViewModel @Inject constructor(
             toolPipeEngine.isRecordingMacro,
             toolPipeEngine.recordedToolChain,
             _lastMacroResult,
-            _tileActionMode
+            _tileActionMode,
+            _recipeFeedback
         ) { arr ->
             @Suppress("UNCHECKED_CAST")
             DashboardExtras(
@@ -79,7 +83,8 @@ class DashboardViewModel @Inject constructor(
                 isRecording = arr[2] as Boolean,
                 recordedChain = arr[3] as List<DevToolId>,
                 lastMacroResult = arr[4] as MacroExecutionResult?,
-                tileActionMode = arr[5] as QuickTileActionMode
+                tileActionMode = arr[5] as QuickTileActionMode,
+                recipeFeedback = arr[6] as String?
             )
         }
     ) { base, extras ->
@@ -122,7 +127,8 @@ class DashboardViewModel @Inject constructor(
             isRecordingMacro = extras.isRecording,
             recordedChain = extras.recordedChain,
             lastMacroResult = extras.lastMacroResult,
-            tileActionMode = extras.tileActionMode
+            tileActionMode = extras.tileActionMode,
+            recipeFeedback = extras.recipeFeedback
         )
     }.stateIn(
         scope = viewModelScope,
@@ -136,7 +142,8 @@ class DashboardViewModel @Inject constructor(
         val isRecording: Boolean,
         val recordedChain: List<DevToolId>,
         val lastMacroResult: MacroExecutionResult?,
-        val tileActionMode: QuickTileActionMode
+        val tileActionMode: QuickTileActionMode,
+        val recipeFeedback: String?
     )
 
     init {
@@ -240,5 +247,35 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             repository.deleteMacro(id)
         }
+    }
+
+    fun exportMacroRecipeLink(macro: MacroWorkflow): String = PipeRecipeCodec.encodeToDeepLink(macro)
+
+    fun exportMacroQrJson(macro: MacroWorkflow): String = PipeRecipeCodec.encodeToQrJson(macro)
+
+    fun importPipeRecipe(rawInput: String) {
+        PipeRecipeCodec.decode(rawInput).fold(
+            onSuccess = { recipe ->
+                viewModelScope.launch {
+                    val desc = recipe.description.ifBlank {
+                        recipe.steps.mapNotNull { DevToolId.fromId(it.toolId)?.title }.joinToString(" -> ")
+                    }
+                    repository.saveMacro(
+                        name = recipe.name,
+                        description = desc,
+                        steps = recipe.steps,
+                        isFavorite = false
+                    )
+                    _recipeFeedback.value = "Imported recipe '${recipe.name}' (${recipe.steps.size} steps)"
+                }
+            },
+            onFailure = { err ->
+                _recipeFeedback.value = "Recipe import failed: ${err.message ?: "Invalid format"}"
+            }
+        )
+    }
+
+    fun clearRecipeFeedback() {
+        _recipeFeedback.value = null
     }
 }

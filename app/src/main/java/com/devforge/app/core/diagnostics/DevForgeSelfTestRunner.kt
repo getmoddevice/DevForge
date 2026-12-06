@@ -8,10 +8,17 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Build
 import android.util.Base64
+import com.devforge.app.core.macro.MacroStep
+import com.devforge.app.core.macro.MacroWorkflow
 import com.devforge.app.core.pipe.DevModule
 import com.devforge.app.core.pipe.DevToolId
 import com.devforge.app.core.pipe.PipePayload
+import com.devforge.app.core.pipe.PipeRecipeCodec
 import com.devforge.app.core.pipe.ToolPipeEngine
+import com.devforge.app.core.plugins.CommunityPluginEngine
+import com.devforge.app.core.plugins.PluginManifest
+import com.devforge.app.core.plugins.PluginStep
+import com.devforge.app.core.plugins.PluginStepType
 import com.devforge.app.core.security.BiometricVaultManager
 import com.devforge.app.core.security.KeystoreCryptoManager
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
@@ -88,8 +95,8 @@ data class DiagnosticProgressUpdate(
 )
 
 /**
- * Executes 27 non-destructive verification checks across all 25 developer engines,
- * [ToolPipeEngine], and AndroidKeyStore/biometric infrastructure on [Dispatchers.Default].
+ * Executes 29 non-destructive verification checks across all 26 developer tools,
+ * [PipeRecipeCodec], [ToolPipeEngine], and AndroidKeyStore/biometric infrastructure on [Dispatchers.Default].
  */
 @Singleton
 class DevForgeSelfTestRunner @Inject constructor(
@@ -599,8 +606,68 @@ class DevForgeSelfTestRunner @Inject constructor(
         },
 
         CheckSpec(
+            id = DevToolId.PLUGIN_HUB.id,
+            name = "26. Community Plugin Hub (Base58/Bech32)",
+            category = DiagnosticCategory.MODULE_4
+        ) {
+            val raw = byteArrayOf(0, 0, 1, 2, 3) + "DevForge-v1.1.0".toByteArray(Charsets.UTF_8)
+            val b58 = CommunityPluginEngine.encodeBase58(raw)
+            val decoded58 = CommunityPluginEngine.decodeBase58(b58)
+            require(b58.startsWith("11") && decoded58.contentEquals(raw)) {
+                "Base58 zero-prefix or round-trip mismatch"
+            }
+
+            val bech32 = CommunityPluginEngine.encodeBech32("df", "plugin-check".toByteArray(Charsets.UTF_8))
+            val (hrp, decoded32) = CommunityPluginEngine.decodeBech32(bech32)
+            require(hrp == "df" && String(decoded32, Charsets.UTF_8) == "plugin-check") {
+                "BIP-173 Bech32 round-trip mismatch"
+            }
+
+            val pluginEngine = CommunityPluginEngine(context, okHttpClient)
+            val manifest = PluginManifest(
+                id = "diag_sandbox_plugin",
+                name = "Diagnostic Transform",
+                steps = listOf(
+                    PluginStep(type = PluginStepType.REGEX_REPLACE, pattern = "token=\\w+", replacement = "token=[OK]"),
+                    PluginStep(type = PluginStepType.TEMPLATE_FORMAT, template = "PIPE:{{trim}}")
+                )
+            )
+            val exec = pluginEngine.executePlugin(manifest, "  token=secret123  ").getOrThrow()
+            require(exec.output == "PIPE:token=[OK]") { "Plugin sandbox output mismatch: ${exec.output}" }
+            "Base58, BIP-173 Bech32 & sandboxed regex/template pipeline verified"
+        },
+        CheckSpec(
+            id = "core_pipe_recipe_codec",
+            name = "27. PipeRecipeCodec Deep-Link",
+            category = DiagnosticCategory.CORE_SYSTEM
+        ) {
+            val sampleMacro = MacroWorkflow(
+                name = "JWT to Secret Audit",
+                description = "Diagnostic round-trip workflow",
+                steps = listOf(
+                    MacroStep(DevToolId.JWT_DEBUGGER.id, "decode"),
+                    MacroStep(DevToolId.JSON_YAML_FORMATTER.id, "pretty"),
+                    MacroStep(DevToolId.SECRET_LEAK_SCANNER.id, "scan")
+                )
+            )
+            val deepLink = PipeRecipeCodec.encodeToDeepLink(sampleMacro)
+            require(deepLink.startsWith("devforge://pipe?recipe=")) {
+                "Unexpected deep-link prefix: $deepLink"
+            }
+            val decodedLink = PipeRecipeCodec.decode(deepLink).getOrThrow()
+            require(decodedLink.name == sampleMacro.name && decodedLink.steps.size == 3) {
+                "Deep-link decoded recipe mismatch"
+            }
+            val qrJson = PipeRecipeCodec.encodeToQrJson(sampleMacro)
+            val decodedQr = PipeRecipeCodec.decode(qrJson).getOrThrow()
+            require(decodedQr.steps.map { it.toolId } == sampleMacro.steps.map { it.toolId }) {
+                "QR JSON recipe round-trip mismatch"
+            }
+            "Compressed devforge://pipe URI (${deepLink.length} chars) & QR JSON verified"
+        },
+        CheckSpec(
             id = "core_tool_pipe_engine",
-            name = "26. Unix ToolPipeEngine Router",
+            name = "28. Unix ToolPipeEngine Router",
             category = DiagnosticCategory.CORE_SYSTEM
         ) {
             val isolatedPipe = ToolPipeEngine()
@@ -619,7 +686,7 @@ class DevForgeSelfTestRunner @Inject constructor(
         },
         CheckSpec(
             id = "core_keystore_vault",
-            name = "27. Keystore AES-256-GCM & Biometrics",
+            name = "29. Keystore AES-256-GCM & Biometrics",
             category = DiagnosticCategory.CORE_SYSTEM
         ) {
             val bioCap = biometricVaultManager.checkCapability()
