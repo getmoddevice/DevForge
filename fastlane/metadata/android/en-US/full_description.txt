@@ -1,0 +1,10 @@
+DevForge by GETMODDEVICE is an offline-first, zero-telemetry Android engineering workbench engineered for software developers, security researchers, and systems architects.
+
+KEY FEATURES:
+• 25 Native Developer Engines: REST & WebSocket Client, Local Mock HTTP Server, DNS/RDAP & SSL Inspector, Subnet & TCP Port Scanner, URL Query Builder, Latency Telemetry Graph, JSON/YAML Formatter, JSON-to-Code (Kotlin/TypeScript/Dart/Rust), Live Regex Tester, Code Diff Checker, Universal Encoder/Decoder, SQLite DB Inspector, JWT Debugger & Signer, Crypto & Hash Lab (AES-256-GCM/SHA), RSA/SSH Keypair Generator, Offline 2FA (TOTP) Vault, CSPRNG UUID/ULID Generator, Secret Leak Scanner, APK Manifest Analyzer, Hardware/TEE Profiler, Cron Simulator, WCAG Color Contrast Checker, Markdown Studio, GitHub Gist Sync, and On-Device MediaPipe AI Co-Pilot.
+• Unix-Style ToolPipe Bus: Chain output directly from one engine into another.
+• PC Web-Bridge: Access tools and exchange payloads over local Wi-Fi from your desktop browser.
+• Automated 27-Point Self-Test Diagnostics Runner.
+
+Developed by Md Jubair | Owned by GETMODDEVICE
+Contact: getmoddeviceofficial@gmail.com
