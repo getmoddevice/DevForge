@@ -1,0 +1,29 @@
+name: New Developer Engine Request
+description: Propose a new offline-first developer tool or pipe module for DevForge
+labels: ["enhancement", "new-engine"]
+body:
+  - type: input
+    id: engine-name
+    attributes:
+      label: Engine Name
+      placeholder: e.g., GraphQL Schema Introspector
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Target Module
+      options:
+        - M1 - Networking & API Lab
+        - M2 - Data, Parsing & Code Engines
+        - M3 - Security, Crypto & Auth Vault
+        - M4 - Android System, Git & UI Utilities
+    validations:
+      required: true
+  - type: textarea
+    id: pipe-spec
+    attributes:
+      label: Input / Output PipePayload Specification
+      placeholder: Describe expected input MIME type and output format
+    validations:
+      required: true
