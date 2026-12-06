@@ -1,3 +1,5 @@
+[![Get it on Obtainium](https://shields.io)](https://imdevrt.com) [![GitHub Release](https://shields.io)](https://github.com) [![License: MIT](https://shields.io)](LICENSE)
+
 # DevForge
 
 **Offline-First Android Engineering Workbench (25 Local Tools • Unix ToolPipe Bus • Hardware Keystore Vault)**
