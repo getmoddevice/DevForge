@@ -47,7 +47,7 @@ data class HttpExecutionResult(
 )
 
 data class WsLogEntry(
-    val direction: String, // TX, RX, SYS, ERR
+    val direction: String,
     val message: String,
     val timestampMs: Long = System.currentTimeMillis()
 )
@@ -59,7 +59,7 @@ data class RestWsUiState(
     val headers: List<HeaderPair> = listOf(
         HeaderPair("Accept", "application/json"),
         HeaderPair("Content-Type", "application/json"),
-        HeaderPair("User-Agent", "DevForge/1.0 (Android)")
+        HeaderPair("User-Agent", "DevForge/1.1.0 (Android)")
     ),
     val requestBody: String = "{\n  \"service\": \"telemetry-ingest\",\n  \"level\": \"info\",\n  \"traceId\": \"4bf92f3577b34da6a3ce929d0e0e4736\"\n}",
     val isLoading: Boolean = false,
@@ -134,6 +134,30 @@ class RestWsViewModel @Inject constructor(
     fun setRequestBody(body: String) = _uiState.update { it.copy(requestBody = body) }
     fun setWsUrl(url: String) = _uiState.update { it.copy(wsUrl = url, error = null) }
     fun setWsOutboundText(text: String) = _uiState.update { it.copy(wsOutboundText = text) }
+
+    fun loadSampleRequest() {
+        _uiState.update { current ->
+            if (current.mode == RestMode.HTTP) {
+                current.copy(
+                    method = HttpMethod.POST,
+                    url = "https://httpbin.org/anything",
+                    headers = listOf(
+                        HeaderPair("Accept", "application/json"),
+                        HeaderPair("Content-Type", "application/json"),
+                        HeaderPair("X-DevForge-Client", "android-v1.1.0")
+                    ),
+                    requestBody = "{\n  \"service\": \"devforge-gateway\",\n  \"event\": \"health.check\",\n  \"region\": \"ap-south-1\",\n  \"retries\": 2\n}",
+                    error = null
+                )
+            } else {
+                current.copy(
+                    wsUrl = "wss://echo.websocket.events",
+                    wsOutboundText = "{\"type\":\"heartbeat\",\"client\":\"DevForge\",\"seq\":1}",
+                    error = null
+                )
+            }
+        }
+    }
 
     fun addHeader() {
         _uiState.update { it.copy(headers = it.headers + HeaderPair("", "")) }

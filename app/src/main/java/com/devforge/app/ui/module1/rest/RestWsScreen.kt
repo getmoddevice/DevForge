@@ -94,7 +94,7 @@ fun RestWsScreen(
     var showSaveDialog by remember { mutableStateOf(false) }
     var showSavedList by remember { mutableStateOf(false) }
     var showPipeSheet by remember { mutableStateOf(false) }
-    var responseTab by remember { mutableStateOf(0) } // 0=Body, 1=Headers
+    var responseTab by remember { mutableStateOf(0) }
 
     val outputPayload = viewModel.buildCurrentOutputPayload()
 
@@ -186,7 +186,14 @@ fun RestWsScreen(
                     SectionCard(
                         title = "REQUEST",
                         trailing = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(
+                                    onClick = viewModel::loadSampleRequest,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.testTag("rest_load_sample_button")
+                                ) {
+                                    Text("Sample", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                                }
                                 TextButton(
                                     onClick = {
                                         clipboard.setText(AnnotatedString(viewModel.exportCurl()))

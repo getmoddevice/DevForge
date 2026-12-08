@@ -23,10 +23,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -166,20 +166,20 @@ fun SelfTestScreen(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.FactCheck,
-                                        contentDescription = "25-Engine Self-Test",
+                                        imageVector = Icons.AutoMirrored.Rounded.FactCheck,
+                                        contentDescription = "System Diagnostics & Self-Test",
                                         tint = CyanElectric,
                                         modifier = Modifier.size(24.dp)
                                     )
                                     Column {
                                         Text(
-                                            text = "25-Engine Self-Test Suite",
+                                            text = "DevForge Self-Test Suite (${state.totalCount} Checks)",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontFamily = FontFamily.Monospace,
                                             color = TextPrimary
                                         )
                                         Text(
-                                            text = "Non-destructive live verification across all 4 modules + Core Pipe & Keystore",
+                                            text = "Non-destructive verification across 26 tools, PipeRecipeCodec, ToolPipe & Keystore",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TextSecondary
                                         )
@@ -216,7 +216,7 @@ fun SelfTestScreen(
                                     text = if (state.isRunning) {
                                         "RUNNING (${state.completedCount}/${state.totalCount})..."
                                     } else {
-                                        "RUN ALL 25 ENGINE TESTS"
+                                        "RUN ALL ENGINE TESTS (${state.totalCount})"
                                     },
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold

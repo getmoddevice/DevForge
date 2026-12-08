@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -137,7 +136,7 @@ class LocalWebBridgeServer @Inject constructor(
         }
     }
 
-    private fun handleClient(socket: Socket) {
+    private suspend fun handleClient(socket: Socket) {
         socket.use { client ->
             runCatching {
                 client.soTimeout = 5000
@@ -209,7 +208,7 @@ class LocalWebBridgeServer @Inject constructor(
 
                 when {
                     method == "GET" && path == "/api/state" -> {
-                        val stateJson = runBlocking { buildApiStateJson() }
+                        val stateJson = buildApiStateJson()
                         sendJson(client, 200, stateJson)
                     }
                     method == "POST" && path == "/api/pipe" -> {
@@ -239,15 +238,13 @@ class LocalWebBridgeServer @Inject constructor(
                         if (content.isBlank()) {
                             sendJson(client, 400, JSONObject().put("error", "Snippet content required"))
                         } else {
-                            runBlocking {
-                                repository.saveSnippet(
-                                    toolId = "web_bridge",
-                                    title = title,
-                                    content = content,
-                                    mimeType = mime,
-                                    encrypt = false
-                                )
-                            }
+                            repository.saveSnippet(
+                                toolId = "web_bridge",
+                                title = title,
+                                content = content,
+                                mimeType = mime,
+                                encrypt = false
+                            )
                             recordEvent("Saved snippet '$title' from PC")
                             sendJson(client, 200, JSONObject().put("ok", true))
                         }
@@ -256,12 +253,12 @@ class LocalWebBridgeServer @Inject constructor(
                         val json = JSONObject(bodyText)
                         val macroId = json.optLong("macroId", -1L)
                         val customInput = json.optString("input").takeIf { it.isNotBlank() }
-                        val macros = runBlocking { repository.getMacrosOnce() }
+                        val macros = repository.getMacrosOnce()
                         val target = macros.firstOrNull { it.id == macroId }
                         if (target == null) {
                             sendJson(client, 404, JSONObject().put("error", "Macro not found"))
                         } else {
-                            val result = runBlocking { macroEngine.executeMacro(target, customInput) }
+                            val result = macroEngine.executeMacro(target, customInput)
                             recordEvent("Executed macro '${target.name}' via PC")
                             val resp = JSONObject().apply {
                                 put("success", result.success)

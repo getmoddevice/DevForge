@@ -93,6 +93,19 @@ class JwtDebuggerViewModel @Inject constructor(
         }
     }
 
+    fun loadSampleJwt() {
+        val nowSec = System.currentTimeMillis() / 1000L
+        _uiState.update {
+            it.copy(
+                selectedAlg = JwtAlg.HS256,
+                secret = "devforge-hs256-sample-secret-2026",
+                payloadJson = "{\n  \"iss\": \"https://auth.getmoddevice.dev\",\n  \"sub\": \"dev_engineer_01\",\n  \"aud\": \"devforge-mobile\",\n  \"role\": \"maintainer\",\n  \"iat\": $nowSec,\n  \"exp\": ${nowSec + 86400}\n}",
+                error = null
+            )
+        }
+        signJwt()
+    }
+
     fun signJwt() {
         val s = _uiState.value
         runCatching {

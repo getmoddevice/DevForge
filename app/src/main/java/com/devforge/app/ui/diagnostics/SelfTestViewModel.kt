@@ -87,8 +87,9 @@ class SelfTestViewModel @Inject constructor(
     fun buildFullReportText(): String {
         val s = _uiState.value
         return buildString {
-            appendLine("=== DevForge System Diagnostics & 25-Engine Self-Test Report ===")
-            appendLine("Brand Owner: GETMODDEVICE | Lead Developer: Md Jubair")
+            appendLine("=== DevForge System Diagnostics Report (${s.totalCount} Checks) ===")
+            appendLine("Developer: GETMODDEVICE — Md Jubair")
+            appendLine("Repository: https://github.com/getmoddevice/DevForge")
             appendLine("App Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             appendLine("Summary: ${s.passedCount} PASS / ${s.failedCount} FAIL / ${s.results.size} TOTAL (${s.totalDurationMs} ms)")

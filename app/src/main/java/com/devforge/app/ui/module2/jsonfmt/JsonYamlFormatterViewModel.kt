@@ -66,6 +66,12 @@ class JsonYamlFormatterViewModel @Inject constructor(
         runAction(_uiState.value.selectedAction)
     }
 
+    fun loadSampleData() {
+        val sampleJson = "{\n  \"project\": \"DevForge\",\n  \"maintainer\": \"GETMODDEVICE (Md Jubair)\",\n  \"version\": \"1.1.0\",\n  \"security\": {\n    \"keystore\": \"AES-256-GCM\",\n    \"strongBoxPreferred\": true,\n    \"allowBackup\": false\n  },\n  \"pipelines\": [\"rest-to-json\", \"json-to-kotlin\", \"jwt-audit\"]\n}"
+        _uiState.update { it.copy(inputText = sampleJson) }
+        runAction(if (_uiState.value.selectedAction == FormatAction.YAML_TO_JSON) FormatAction.PRETTY_2 else _uiState.value.selectedAction)
+    }
+
     fun runAction(action: FormatAction) {
         val raw = _uiState.value.inputText.trim()
         if (raw.isEmpty()) {

@@ -24,11 +24,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -86,7 +88,17 @@ fun JwtDebuggerScreen(
                 SectionCard(
                     title = "ENCODED JWT TOKEN",
                     trailing = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TextButton(
+                                onClick = viewModel::loadSampleJwt,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                                modifier = Modifier.testTag("jwt_load_sample_button")
+                            ) {
+                                Text("Sample", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                            }
                             state.signatureVerified?.let { verified ->
                                 StatusPill(
                                     text = if (verified) "SIG VALID" else "INVALID SIG",

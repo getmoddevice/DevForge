@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
@@ -47,7 +48,6 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.EnhancedEncryption
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.Http
 import androidx.compose.material.icons.rounded.Info
@@ -250,6 +250,7 @@ fun DashboardScreen(
                         onPasteClipboard = {
                             clipboard.getText()?.text?.let { viewModel.stageQuickPipeText(it) }
                         },
+                        onRunSamplePipe = viewModel::runSamplePipelinePreset,
                         onOpenPipeSheet = { showPipeSheet = true },
                         onClearPipe = viewModel::clearActivePipe,
                         onOpenMacros = { showMacrosSheet = true }
@@ -508,8 +509,8 @@ private fun DevForgeHeader(
                             color = TextPrimary
                         )
                         Text(
-                            text = "$totalTools Offline-First Developer Engines",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "$totalTools Offline Engines • Zero Telemetry",
+                            style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
                     }
@@ -527,7 +528,7 @@ private fun DevForgeHeader(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Rounded.Shield,
-                            contentDescription = null,
+                            contentDescription = "Hardware Keystore Status",
                             tint = EmeraldTerminal,
                             modifier = Modifier.size(13.dp)
                         )
@@ -540,25 +541,33 @@ private fun DevForgeHeader(
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        StatusPill(
-                            text = "ZERO TELEMETRY",
-                            color = TextSecondary,
-                            containerColor = SurfaceElevated
-                        )
-                        IconButton(
-                            onClick = onOpenDiagnostics,
+                        Surface(
+                            color = CyanDim.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, CyanElectric.copy(alpha = 0.55f)),
+                            shape = RoundedCornerShape(8.dp),
                             modifier = Modifier
-                                .size(48.dp)
+                                .clickable(onClick = onOpenDiagnostics)
                                 .testTag("dashboard_diagnostics_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.FactCheck,
-                                contentDescription = "System Diagnostics & 25-Engine Self-Test",
-                                tint = EmeraldTerminal,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.FactCheck,
+                                    contentDescription = "System Diagnostics & Self-Test",
+                                    tint = EmeraldTerminal,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "29 CHECKS",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = CyanElectric
+                                )
+                            }
                         }
                         IconButton(
                             onClick = onOpenAbout,
@@ -1351,7 +1360,7 @@ private fun SearchToolBar(
         },
         placeholder = {
             Text(
-                text = "Filter 25 tools (HTTP, JSON, JWT, RSA, APK, AI, Cron)...",
+                text = "Filter 26 tools (HTTP, JSON, JWT, RSA, APK, AI, Plugins)...",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextMuted
             )
@@ -1378,6 +1387,7 @@ private fun QuickPipeBar(
     isRecordingMacro: Boolean,
     recordedCount: Int,
     onPasteClipboard: () -> Unit,
+    onRunSamplePipe: () -> Unit,
     onOpenPipeSheet: () -> Unit,
     onClearPipe: () -> Unit,
     onOpenMacros: () -> Unit
@@ -1488,31 +1498,48 @@ private fun QuickPipeBar(
                     }
                 }
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Stage clipboard text or pipe output between any of the 25 tools.",
+                        text = "Stage clipboard text or run the sample JSON -> Kotlin pipeline across 26 tools.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
-                        modifier = Modifier.weight(1f)
+                        color = TextSecondary
                     )
-                    Spacer(Modifier.width(10.dp))
-                    OutlinedButton(
-                        onClick = onPasteClipboard,
-                        border = BorderStroke(1.dp, CyanElectric.copy(alpha = 0.6f)),
-                        modifier = Modifier.testTag("quick_pipe_paste_button")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentPaste,
-                            contentDescription = "Stage from clipboard",
-                            tint = CyanElectric,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Stage", style = MaterialTheme.typography.labelMedium, color = CyanElectric)
+                        OutlinedButton(
+                            onClick = onRunSamplePipe,
+                            border = BorderStroke(1.dp, EmeraldTerminal.copy(alpha = 0.65f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_pipe_sample_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = "Run sample JSON pipeline",
+                                tint = EmeraldTerminal,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Sample Pipe", style = MaterialTheme.typography.labelMedium, color = EmeraldTerminal)
+                        }
+                        OutlinedButton(
+                            onClick = onPasteClipboard,
+                            border = BorderStroke(1.dp, CyanElectric.copy(alpha = 0.6f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_pipe_paste_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentPaste,
+                                contentDescription = "Stage from clipboard",
+                                tint = CyanElectric,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Stage", style = MaterialTheme.typography.labelMedium, color = CyanElectric)
+                        }
                     }
                 }
             }
@@ -1730,13 +1757,13 @@ private fun WorkbenchStatusFooter(
                     color = TextSecondary
                 )
                 Text(
-                    text = "GETMODDEVICE • © 2026 Md Jubair • About & Legal",
+                    text = "GETMODDEVICE • Md Jubair • github.com/getmoddevice/DevForge",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextMuted
                 )
             }
             StatusPill(
-                text = "100% LOCAL",
+                text = "29 CHECKS • LOCAL",
                 color = EmeraldTerminal,
                 containerColor = EmeraldDim.copy(alpha = 0.6f)
             )

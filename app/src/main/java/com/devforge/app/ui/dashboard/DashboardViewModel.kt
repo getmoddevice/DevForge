@@ -18,6 +18,7 @@ import com.devforge.app.core.security.KeystoreSecurityLevel
 import com.devforge.app.data.repository.DevForgeRepository
 import com.devforge.app.data.repository.QuickTileActionMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class DashboardUiState(
@@ -150,7 +152,9 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             repository.ensureDefaultPins()
             repository.ensureDefaultMacros()
-            _keystoreLevel.value = keystoreCryptoManager.detectSecurityLevel()
+            _keystoreLevel.value = withContext(Dispatchers.Default) {
+                keystoreCryptoManager.detectSecurityLevel()
+            }
         }
     }
 
@@ -189,6 +193,20 @@ class DashboardViewModel @Inject constructor(
 
     fun clearActivePipe() {
         toolPipeEngine.clearActivePipe()
+    }
+
+    fun runSamplePipelinePreset() {
+        viewModelScope.launch {
+            toolPipeEngine.stageSamplePipelinePreset()
+            val workflow = toolPipeEngine.samplePipelineWorkflow()
+            val result = macroEngine.executeMacro(workflow, ToolPipeEngine.SAMPLE_RAW_JSON)
+            _lastMacroResult.value = result
+            _recipeFeedback.value = if (result.success) {
+                "Sample Pipeline executed: Raw JSON -> Pretty JSON -> Typed Kotlin Model"
+            } else {
+                "Sample Pipeline error: ${result.error ?: "Execution failed"}"
+            }
+        }
     }
 
     fun toggleWebBridge() {

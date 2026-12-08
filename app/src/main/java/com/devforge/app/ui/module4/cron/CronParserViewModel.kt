@@ -6,11 +6,14 @@ import com.devforge.app.core.pipe.DevToolId
 import com.devforge.app.core.pipe.PipePayload
 import com.devforge.app.core.pipe.ToolPipeEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -45,6 +48,8 @@ class CronParserViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(CronUiState())
     val uiState: StateFlow<CronUiState> = _uiState.asStateFlow()
 
+    private var evalJob: Job? = null
+
     init {
         evaluate(_uiState.value.expression)
         val staged = toolPipeEngine.consumeStagedPayload(DevToolId.CRON_PARSER)
@@ -62,10 +67,15 @@ class CronParserViewModel @Inject constructor(
         evaluate(payload.data.trim())
     }
 
+    fun loadSampleCron() {
+        evaluate("15 2 * * 1-5")
+    }
+
     fun evaluate(expr: String) {
         _uiState.update { it.copy(expression = expr) }
         val parts = expr.trim().split(Regex("\\s+"))
         if (parts.size != 5) {
+            evalJob?.cancel()
             _uiState.update {
                 it.copy(
                     humanDescription = "",
@@ -76,28 +86,34 @@ class CronParserViewModel @Inject constructor(
             return
         }
 
-        runCatching {
-            val mins = parseField(parts[0], 0, 59)
-            val hours = parseField(parts[1], 0, 23)
-            val doms = parseField(parts[2], 1, 31)
-            val months = parseField(parts[3], 1, 12)
-            val dows = parseField(parts[4], 0, 6)
+        evalJob?.cancel()
+        evalJob = viewModelScope.launch {
+            val outcome = withContext(Dispatchers.Default) {
+                runCatching {
+                    val mins = parseField(parts[0], 0, 59)
+                    val hours = parseField(parts[1], 0, 23)
+                    val doms = parseField(parts[2], 1, 31)
+                    val months = parseField(parts[3], 1, 12)
+                    val dows = parseField(parts[4], 0, 6)
 
-            val desc = buildDescription(parts)
-            val runs = computeNextRuns(mins, hours, doms, months, dows, 10)
-            desc to runs
-        }.fold(
-            onSuccess = { (desc, runs) ->
-                _uiState.update {
-                    it.copy(humanDescription = desc, nextRuns = runs, error = null)
-                }
-            },
-            onFailure = { err ->
-                _uiState.update {
-                    it.copy(humanDescription = "", nextRuns = emptyList(), error = err.message ?: "Invalid Cron field")
+                    val desc = buildDescription(parts)
+                    val runs = computeNextRuns(mins, hours, doms, months, dows, 10)
+                    desc to runs
                 }
             }
-        )
+            outcome.fold(
+                onSuccess = { (desc, runs) ->
+                    _uiState.update {
+                        it.copy(humanDescription = desc, nextRuns = runs, error = null)
+                    }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(humanDescription = "", nextRuns = emptyList(), error = err.message ?: "Invalid Cron field")
+                    }
+                }
+            )
+        }
     }
 
     fun buildOutputPayload(): PipePayload? {

@@ -221,8 +221,8 @@ class DevForgeRepository @Inject constructor(
         val encrypted = cryptoManager.encrypt(secretBase32)
         return dao.insertTotpAccount(
             TotpAccountEntity(
-                issuer = issuer.ifBlank { "DevAccount" },
-                accountName = accountName.ifBlank { "user@local" },
+                issuer = issuer.ifBlank { "DevForge" },
+                accountName = accountName.ifBlank { "developer@device.local" },
                 encryptedSecretBase32 = encrypted,
                 digits = digits,
                 periodSeconds = periodSeconds

@@ -101,6 +101,19 @@ class RegexTesterViewModel @Inject constructor(
         evaluate()
     }
 
+    fun loadSampleData() {
+        _uiState.update {
+            it.copy(
+                pattern = """(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\s+\[(INFO|WARN|ERROR)]\s+([a-z0-9-]+):(\d+)""",
+                testText = "2026-12-08T08:14:22Z [INFO] edge-proxy:443 tls=1.3\n2026-12-08T08:14:29Z [WARN] auth-vault:8443 retry=1\n2026-12-08T08:15:01Z [ERROR] gist-sync:443 timeout=5000ms",
+                ignoreCase = false,
+                multiline = true,
+                dotAll = false
+            )
+        }
+        evaluate()
+    }
+
     private fun evaluate() {
         val s = _uiState.value
         if (s.pattern.isEmpty()) {

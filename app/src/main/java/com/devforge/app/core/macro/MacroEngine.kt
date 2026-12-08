@@ -128,6 +128,34 @@ class MacroEngine @Inject constructor(
                 PipePayload(formatted, PipePayload.MIME_JSON, tool.id)
             }
 
+            DevToolId.JSON_TO_CODE -> {
+                val obj = JSONObject(data.trim())
+                val sb = StringBuilder()
+                sb.appendLine("import kotlinx.serialization.Serializable")
+                sb.appendLine()
+                sb.appendLine("@Serializable")
+                sb.appendLine("data class GeneratedPayload(")
+                val keys = obj.keys().asSequence().toList()
+                keys.forEachIndexed { idx, key ->
+                    val valAny = obj.get(key)
+                    val ktType = when (valAny) {
+                        is Boolean -> "Boolean"
+                        is Int, is Long -> "Long"
+                        is Double, is Float -> "Double"
+                        is JSONArray -> "List<String>"
+                        is JSONObject -> "Map<String, String>"
+                        else -> "String"
+                    }
+                    val comma = if (idx < keys.lastIndex) "," else ""
+                    val camel = key.split('_', '-').mapIndexed { partIdx, part ->
+                        if (partIdx == 0) part else part.replaceFirstChar { it.uppercaseChar() }
+                    }.joinToString("")
+                    sb.appendLine("    val $camel: $ktType$comma")
+                }
+                sb.append(")")
+                PipePayload(sb.toString(), PipePayload.MIME_CODE, tool.id)
+            }
+
             DevToolId.UNIVERSAL_ENCODER -> {
                 val encoded = when (operation) {
                     "base64_decode" -> String(Base64.decode(data.trim(), Base64.DEFAULT), Charsets.UTF_8)

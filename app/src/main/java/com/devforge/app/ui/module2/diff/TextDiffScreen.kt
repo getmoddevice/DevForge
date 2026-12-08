@@ -89,10 +89,19 @@ fun TextDiffScreen(
                 SectionCard(
                     title = "INPUT BUFFERS",
                     trailing = {
-                        TextButton(onClick = viewModel::swapSides) {
-                            Icon(Icons.Rounded.SwapVert, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Swap", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(
+                                onClick = viewModel::loadSampleDiff,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.testTag("diff_load_sample_button")
+                            ) {
+                                Text("Sample", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                            }
+                            TextButton(onClick = viewModel::swapSides) {
+                                Icon(Icons.Rounded.SwapVert, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Swap", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                            }
                         }
                     }
                 ) {

@@ -19,6 +19,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,11 +111,23 @@ fun RegexTesterScreen(
                 SectionCard(
                     title = "REGEX PATTERN",
                     trailing = {
-                        StatusPill(
-                            text = "${state.matches.size} MATCHES",
-                            color = if (state.matches.isNotEmpty()) EmeraldTerminal else TextMuted,
-                            containerColor = if (state.matches.isNotEmpty()) EmeraldDim else SurfaceObsidian
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TextButton(
+                                onClick = viewModel::loadSampleData,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.testTag("regex_load_sample_button")
+                            ) {
+                                Text("Sample", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                            }
+                            StatusPill(
+                                text = "${state.matches.size} MATCHES",
+                                color = if (state.matches.isNotEmpty()) EmeraldTerminal else TextMuted,
+                                containerColor = if (state.matches.isNotEmpty()) EmeraldDim else SurfaceObsidian
+                            )
+                        }
                     }
                 ) {
                     DevCodeEditor(

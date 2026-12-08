@@ -6,11 +6,14 @@ import com.devforge.app.core.pipe.DevToolId
 import com.devforge.app.core.pipe.PipePayload
 import com.devforge.app.core.pipe.ToolPipeEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 enum class DiffType { SAME, ADDED, REMOVED }
@@ -39,6 +42,8 @@ class TextDiffViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(TextDiffUiState())
     val uiState: StateFlow<TextDiffUiState> = _uiState.asStateFlow()
+
+    private var diffJob: Job? = null
 
     init {
         val staged = toolPipeEngine.consumeStagedPayload(DevToolId.TEXT_DIFF_CHECKER)
@@ -74,26 +79,43 @@ class TextDiffViewModel @Inject constructor(
         recompute()
     }
 
-    private fun recompute() {
-        val origLines = _uiState.value.originalText.lines()
-        val modLines = _uiState.value.modifiedText.lines()
-        val diff = computeLcsDiff(origLines, modLines)
-        val added = diff.count { it.type == DiffType.ADDED }
-        val removed = diff.count { it.type == DiffType.REMOVED }
-        val patch = diff.joinToString("\n") { d ->
-            when (d.type) {
-                DiffType.SAME -> "  ${d.content}"
-                DiffType.ADDED -> "+ ${d.content}"
-                DiffType.REMOVED -> "- ${d.content}"
-            }
-        }
+    fun loadSampleDiff() {
         _uiState.update {
             it.copy(
-                diffLines = diff,
-                addedCount = added,
-                removedCount = removed,
-                unifiedPatch = patch
+                originalText = "class TokenStore {\n    private val map = HashMap<String, String>()\n    fun save(k: String, v: String) {\n        map[k] = v\n    }\n}",
+                modifiedText = "class TokenStore(\n    private val crypto: KeystoreCryptoManager\n) {\n    private val map = ConcurrentHashMap<String, String>()\n    fun save(k: String, v: String) {\n        map[k] = crypto.encrypt(v)\n    }\n}"
             )
+        }
+        recompute()
+    }
+
+    private fun recompute() {
+        val origSnapshot = _uiState.value.originalText
+        val modSnapshot = _uiState.value.modifiedText
+        diffJob?.cancel()
+        diffJob = viewModelScope.launch {
+            val computed = withContext(Dispatchers.Default) {
+                val diff = computeLcsDiff(origSnapshot.lines(), modSnapshot.lines())
+                val added = diff.count { it.type == DiffType.ADDED }
+                val removed = diff.count { it.type == DiffType.REMOVED }
+                val patch = diff.joinToString("\n") { d ->
+                    when (d.type) {
+                        DiffType.SAME -> "  ${d.content}"
+                        DiffType.ADDED -> "+ ${d.content}"
+                        DiffType.REMOVED -> "- ${d.content}"
+                    }
+                }
+                Triple(diff, added to removed, patch)
+            }
+            val (diff, counts, patch) = computed
+            _uiState.update {
+                it.copy(
+                    diffLines = diff,
+                    addedCount = counts.first,
+                    removedCount = counts.second,
+                    unifiedPatch = patch
+                )
+            }
         }
     }
 

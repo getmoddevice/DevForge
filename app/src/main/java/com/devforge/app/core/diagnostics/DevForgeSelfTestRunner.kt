@@ -332,12 +332,12 @@ class DevForgeSelfTestRunner @Inject constructor(
             name = "9. Regex Engine & Capture Groups",
             category = DiagnosticCategory.MODULE_2
         ) {
-            val regex = Regex("""(?<date>\d{4}-\d{2}-\d{2})T(?<time>\d{2}:\d{2}:\d{2})Z""")
+            val regex = Regex("""(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})Z""")
             val match = regex.find("build=2026-12-04T08:30:00Z")
                 ?: error("Expected regex match not found")
-            require(match.groups["date"]?.value == "2026-12-04") { "Named group 'date' mismatch" }
-            require(match.groups["time"]?.value == "08:30:00") { "Named group 'time' mismatch" }
-            "Matched ISO-8601 timestamp with 2 named capture groups"
+            require(match.groupValues[1] == "2026-12-04") { "Capture group #1 (date) mismatch" }
+            require(match.groupValues[2] == "08:30:00") { "Capture group #2 (time) mismatch" }
+            "Matched ISO-8601 timestamp with 2 indexed capture groups"
         },
         CheckSpec(
             id = DevToolId.TEXT_DIFF_CHECKER.id,

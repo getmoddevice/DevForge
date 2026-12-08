@@ -1,7 +1,7 @@
 package com.devforge.app.ui.about
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,10 +26,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -81,6 +82,7 @@ import com.example.R
 private const val BRAND_OWNER = "GETMODDEVICE"
 private const val LEAD_DEVELOPER = "Md Jubair"
 private const val OFFICIAL_EMAIL = "getmoddeviceofficial@gmail.com"
+private const val OFFICIAL_GITHUB_URL = "https://github.com/getmoddevice/DevForge"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -226,7 +228,7 @@ fun AboutBrandScreen(
 
                         HorizontalDivider(color = BorderHairline)
 
-                        BrandMetadataRow(label = "Application", value = "$appName (25 Local Engines)")
+                        BrandMetadataRow(label = "Application", value = "$appName (26 Local Engines)")
                         BrandMetadataRow(label = "Brand Owner", value = BRAND_OWNER)
                         BrandMetadataRow(label = "Lead Developer", value = LEAD_DEVELOPER)
                         BrandMetadataRow(label = "Copyright", value = "© 2026 $BRAND_OWNER • All Rights Reserved")
@@ -240,7 +242,7 @@ fun AboutBrandScreen(
                                 .minimumInteractiveComponentSize()
                                 .clickable {
                                     val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                        data = Uri.parse("mailto:$OFFICIAL_EMAIL")
+                                        data = "mailto:$OFFICIAL_EMAIL".toUri()
                                         putExtra(Intent.EXTRA_SUBJECT, "$appName Support / Legal Inquiry")
                                     }
                                     runCatching { context.startActivity(intent) }
@@ -295,6 +297,68 @@ fun AboutBrandScreen(
                                 }
                             }
                         }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = SurfaceElevated,
+                            border = BorderStroke(1.dp, BorderHairline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .clickable {
+                                    val intent = Intent(Intent.ACTION_VIEW, OFFICIAL_GITHUB_URL.toUri())
+                                    runCatching { context.startActivity(intent) }
+                                }
+                                .testTag("about_github_repo_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Code,
+                                        contentDescription = "Open GitHub Repository",
+                                        tint = EmeraldTerminal,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "Official Repository",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TextMuted
+                                        )
+                                        Text(
+                                            text = "github.com/getmoddevice/DevForge",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = EmeraldTerminal
+                                        )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(OFFICIAL_GITHUB_URL))
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    },
+                                    modifier = Modifier.testTag("about_copy_github_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ContentCopy,
+                                        contentDescription = "Copy official repository URL",
+                                        tint = TextSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -326,20 +390,20 @@ fun AboutBrandScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.FactCheck,
-                                contentDescription = "System Diagnostics & 25-Engine Self-Test",
+                                imageVector = Icons.AutoMirrored.Filled.FactCheck,
+                                contentDescription = "System Diagnostics & 29-Check Self-Test",
                                 tint = EmeraldTerminal,
                                 modifier = Modifier.size(22.dp)
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = "System Diagnostics & 25-Engine Self-Test",
+                                    text = "System Diagnostics & Self-Test",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontFamily = FontFamily.Monospace,
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "Verify all 25 developer tools, ToolPipeEngine & Keystore on device",
+                                    text = "Verify all 26 developer tools, PipeRecipeCodec, ToolPipe & Keystore (29 checks)",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
@@ -423,9 +487,9 @@ fun AboutBrandScreen(
                                 effectiveDate = "Last Updated: December 2026",
                                 sections = listOf(
                                     "1. Authorized Developer Use" to
-                                        "$appName is published by $BRAND_OWNER (Lead Developer: $LEAD_DEVELOPER) as an engineering utility suite. Diagnostic tools including the Network Port Scanner, DNS/SSL Inspector, Mock HTTP Server, and Secret Leak Scanner must only be used on networks, hosts, and repositories you own or are explicitly authorized to test.",
-                                    "2. Intellectual Property" to
-                                        "The $BRAND_OWNER name, GETMOD DEVICE emblem, custom vector launcher artwork, and $appName source packaging are © 2026 $BRAND_OWNER. You retain 100% ownership of all code, payloads, keys, and models you inspect or generate.",
+                                        "$appName is created and maintained by $BRAND_OWNER — $LEAD_DEVELOPER ($OFFICIAL_GITHUB_URL). Diagnostic tools including the Network Port Scanner, DNS/SSL Inspector, Mock HTTP Server, and Secret Leak Scanner must only be used on networks, hosts, and repositories you own or are explicitly authorized to inspect.",
+                                    "2. Mandatory Attribution & Brand Protection" to
+                                        "Any fork, redistribution, derivative compilation, or repackaging of $appName must retain prominent credit to $BRAND_OWNER — $LEAD_DEVELOPER and link to $OFFICIAL_GITHUB_URL. The $BRAND_OWNER name, GETMOD DEVICE emblem, custom vector launcher artwork, and official release identity may not be used to endorse modified forks without prior written consent.",
                                     "3. Local AI & Generated Outputs" to
                                         "Outputs generated by on-device LLM weights, JSON-to-Code generators, or security scanners should be reviewed before production deployment.",
                                     "4. Disclaimer of Warranty" to
@@ -453,7 +517,7 @@ fun AboutBrandScreen(
 
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "Engineered by $LEAD_DEVELOPER • $BRAND_OWNER",
+                    text = "Engineered by $BRAND_OWNER — $LEAD_DEVELOPER • github.com/getmoddevice/DevForge",
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
                     color = TextMuted

@@ -5,7 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.devforge.app.core.macro.MacroStep
 import com.devforge.app.core.macro.MacroWorkflow
 import com.devforge.app.core.pipe.DevToolId
+import com.devforge.app.core.pipe.PipePayload
 import com.devforge.app.core.pipe.PipeRecipeCodec
+import com.devforge.app.core.pipe.ToolPipeEngine
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -101,5 +103,18 @@ class CommunityPluginAndRecipeTest {
         """.trimIndent()
         val badToolResult = PipeRecipeCodec.decode(badToolJson)
         assertTrue(badToolResult.isFailure)
+    }
+
+    @Test
+    fun `tool pipe engine sample pipeline preset stages valid json and workflow`() {
+        val pipeEngine = ToolPipeEngine()
+        val staged = pipeEngine.stageSamplePipelinePreset()
+        assertEquals(PipePayload.MIME_JSON, staged.mimeType)
+        assertEquals(ToolPipeEngine.SAMPLE_RAW_JSON, pipeEngine.activePayload.value?.data)
+
+        val workflow = pipeEngine.samplePipelineWorkflow()
+        assertEquals(2, workflow.steps.size)
+        assertEquals(DevToolId.JSON_YAML_FORMATTER.id, workflow.steps[0].toolId)
+        assertEquals(DevToolId.JSON_TO_CODE.id, workflow.steps[1].toolId)
     }
 }

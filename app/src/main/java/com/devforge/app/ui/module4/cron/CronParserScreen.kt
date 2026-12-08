@@ -18,6 +18,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,7 +99,18 @@ fun CronParserScreen(
             }
 
             item {
-                SectionCard(title = "5-FIELD CRON EXPRESSION") {
+                SectionCard(
+                    title = "5-FIELD CRON EXPRESSION",
+                    trailing = {
+                        TextButton(
+                            onClick = viewModel::loadSampleCron,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.testTag("cron_load_sample_button")
+                        ) {
+                            Text("Sample", style = MaterialTheme.typography.labelSmall, color = CyanElectric)
+                        }
+                    }
+                ) {
                     DevMonoTextField(
                         value = state.expression,
                         onValueChange = viewModel::evaluate,
