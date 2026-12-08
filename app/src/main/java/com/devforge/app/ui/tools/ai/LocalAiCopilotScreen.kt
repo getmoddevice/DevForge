@@ -45,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -57,6 +59,8 @@ import com.devforge.app.ui.components.PipeTargetSheet
 import com.devforge.app.ui.components.SectionCard
 import com.devforge.app.ui.components.StatusPill
 import com.devforge.app.ui.components.TerminalOutputCard
+import com.devforge.app.ui.theme.AmberDim
+import com.devforge.app.ui.theme.AmberMetric
 import com.devforge.app.ui.theme.AmoledBlack
 import com.devforge.app.ui.theme.BorderActive
 import com.devforge.app.ui.theme.BorderHairline
@@ -80,6 +84,7 @@ fun LocalAiCopilotScreen(
     viewModel: LocalAiCopilotViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val haptic = LocalHapticFeedback.current
     var showPipeSheet by remember { mutableStateOf(false) }
     val outputPayload = viewModel.buildOutputPayload()
 
@@ -109,24 +114,106 @@ fun LocalAiCopilotScreen(
         ) {
             item {
                 SectionCard(
-                    title = "ON-DEVICE LLM ENGINE (MEDIAPIPE)",
+                    title = "ON-DEVICE LLM & MCP HOST",
                     trailing = {
                         StatusPill(
                             text = when {
                                 state.isEngineReady -> "READY • ${state.activeBackendLabel}"
+                                state.mcpAgentMode -> "MCP HOST READY"
                                 state.modelName != null -> "MODEL CACHED"
                                 else -> "NO MODEL"
                             },
-                            color = if (state.isEngineReady) EmeraldTerminal else VioletAccent,
-                            containerColor = if (state.isEngineReady) EmeraldDim else VioletDim
+                            color = if (state.isEngineReady || state.mcpAgentMode) EmeraldTerminal else VioletAccent,
+                            containerColor = if (state.isEngineReady || state.mcpAgentMode) EmeraldDim else VioletDim
                         )
                     }
                 ) {
                     Text(
-                        text = "Load any local MediaPipe .task / .bin model (e.g., Gemma 2B, Gemma 3, Qwen) directly from phone storage. 100% offline inference with zero network calls.",
+                        text = "Load any local MediaPipe .task / .bin model (Gemma, Qwen) or enable Agentic MCP Mode to invoke DevForge's native tools offline via @tool JSON schemas.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
+
+                    Surface(
+                        color = SurfaceObsidian,
+                        border = BorderStroke(
+                            1.dp,
+                            if (state.mcpAgentMode) EmeraldTerminal.copy(alpha = 0.6f) else BorderHairline
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Agentic MCP Mode (@tool Bridge)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (state.mcpAgentMode) EmeraldTerminal else TextPrimary
+                                )
+                                Text(
+                                    text = if (state.isEngineReady) {
+                                        "Injects 6 MCP schemas into LLM + executes @tool responses"
+                                    } else {
+                                        "Offline fallback router active • Runs 6 native engines without weights"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                            }
+                            Switch(
+                                checked = state.mcpAgentMode,
+                                onCheckedChange = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.setMcpAgentMode(it)
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = AmoledBlack,
+                                    checkedTrackColor = EmeraldTerminal
+                                ),
+                                modifier = Modifier.testTag("ai_mcp_mode_switch")
+                            )
+                        }
+                    }
+
+                    if (state.mcpAgentMode) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "NATIVE MCP TOOLS (TAP TO STAGE @tool CALL)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = CyanElectric
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                state.availableMcpTools.forEach { descriptor ->
+                                    FilterChip(
+                                        selected = state.promptText.contains(descriptor.name),
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.loadMcpSampleCall(descriptor)
+                                        },
+                                        label = {
+                                            Text(descriptor.title, style = MaterialTheme.typography.labelSmall)
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = CyanDim,
+                                            selectedLabelColor = CyanElectric
+                                        ),
+                                        modifier = Modifier.testTag("mcp_tool_chip_${descriptor.name}")
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     if (state.modelName != null) {
                         Surface(
@@ -144,7 +231,11 @@ fun LocalAiCopilotScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(state.modelName.orEmpty(), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                                    Text("${state.modelSizeMb} MB • Private app vault", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                                    Text(
+                                        text = "${state.modelSizeMb} MB • Private app vault",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                        color = TextMuted
+                                    )
                                 }
                                 OutlinedButton(
                                     onClick = viewModel::removeLocalModel,
@@ -239,7 +330,7 @@ fun LocalAiCopilotScreen(
 
             item {
                 SectionCard(
-                    title = "DEVELOPER PROMPT & PRESETS",
+                    title = "DEVELOPER PROMPT & MCP PRESETS",
                     trailing = {
                         if (state.metricsLabel.isNotBlank()) {
                             StatusPill(state.metricsLabel, EmeraldTerminal, EmeraldDim)
@@ -268,7 +359,7 @@ fun LocalAiCopilotScreen(
                     DevMonoTextField(
                         value = state.promptText,
                         onValueChange = viewModel::setPromptText,
-                        label = "Prompt / Code / Stack Trace",
+                        label = "Prompt, natural language request, or @tool JSON call",
                         singleLine = false,
                         minLines = 4,
                         maxLines = 10,
@@ -276,7 +367,10 @@ fun LocalAiCopilotScreen(
                     )
 
                     Button(
-                        onClick = viewModel::generateResponse,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.generateResponse()
+                        },
                         enabled = !state.isGenerating && !state.isImportingModel,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = EmeraldTerminal,
@@ -290,11 +384,18 @@ fun LocalAiCopilotScreen(
                         if (state.isGenerating) {
                             CircularProgressIndicator(color = AmoledBlack, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Generating Locally...", style = MaterialTheme.typography.labelLarge)
+                            Text("Running Locally...", style = MaterialTheme.typography.labelLarge)
                         } else {
                             Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Run Offline Inference", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = when {
+                                    state.isEngineReady && state.mcpAgentMode -> "Run Local AI + MCP Agent"
+                                    state.mcpAgentMode -> "Run Agentic MCP Router"
+                                    else -> "Run Offline Inference"
+                                },
+                                style = MaterialTheme.typography.labelLarge
+                            )
                         }
                     }
 
@@ -311,10 +412,57 @@ fun LocalAiCopilotScreen(
                 }
             }
 
+            if (state.mcpToolTrace.isNotEmpty()) {
+                item {
+                    SectionCard(
+                        title = "MCP TOOL INVOCATION TRACE",
+                        trailing = {
+                            StatusPill("${state.mcpToolTrace.size} CALL(S)", AmberMetric, AmberDim)
+                        }
+                    ) {
+                        state.mcpToolTrace.forEach { call ->
+                            Surface(
+                                color = SurfaceObsidian,
+                                border = BorderStroke(1.dp, BorderHairline),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "@tool ${call.tool}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = CyanElectric
+                                        )
+                                        StatusPill(
+                                            text = "${if (call.success) "PASS" else "ERR"} • ${call.durationMs}ms",
+                                            color = if (call.success) EmeraldTerminal else CoralError,
+                                            containerColor = if (call.success) EmeraldDim else CoralDim
+                                        )
+                                    }
+                                    Text(
+                                        text = call.summary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (state.outputText.isNotBlank()) {
                 item {
                     TerminalOutputCard(
-                        title = "LOCAL AI RESPONSE",
+                        title = if (state.mcpToolTrace.isNotEmpty()) "AGENTIC MCP RESPONSE" else "LOCAL AI RESPONSE",
                         content = state.outputText,
                         mimeType = PipePayload.MIME_TEXT_PLAIN,
                         onPipeOutput = { showPipeSheet = true },

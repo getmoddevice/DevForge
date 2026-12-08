@@ -228,7 +228,7 @@ fun AboutBrandScreen(
 
                         HorizontalDivider(color = BorderHairline)
 
-                        BrandMetadataRow(label = "Application", value = "$appName (26 Local Engines)")
+                        BrandMetadataRow(label = "Application", value = "$appName (27 Local Engines)")
                         BrandMetadataRow(label = "Brand Owner", value = BRAND_OWNER)
                         BrandMetadataRow(label = "Lead Developer", value = LEAD_DEVELOPER)
                         BrandMetadataRow(label = "Copyright", value = "© 2026 $BRAND_OWNER • All Rights Reserved")
@@ -403,7 +403,7 @@ fun AboutBrandScreen(
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "Verify all 26 developer tools, PipeRecipeCodec, ToolPipe & Keystore (29 checks)",
+                                    text = "Verify all 27 developer tools, MCP Bridge, Script Sandbox, Protobuf & Keystore (32 checks)",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )

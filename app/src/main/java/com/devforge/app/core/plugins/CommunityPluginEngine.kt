@@ -146,7 +146,7 @@ class CommunityPluginEngine @Inject constructor(
             val req = Request.Builder()
                 .url(cleanUrl)
                 .header("Accept", "application/json")
-                .header("User-Agent", "DevForge-PluginHub/1.1.0")
+                .header("User-Agent", "DevForge-PluginHub/2.0.0")
                 .get()
                 .build()
             okHttpClient.newCall(req).execute().use { resp ->
@@ -264,6 +264,10 @@ class CommunityPluginEngine @Inject constructor(
                     else -> throw JSONException("Input is not a JSON object or array")
                 }
                 mini to "${mini.length} chars"
+            }
+            PluginStepType.SCRIPT_EVAL -> {
+                val exec = SandboxedScriptEngine().execute(step.script, input).getOrThrow()
+                exec.output to "${exec.stepCount} sandbox step(s)"
             }
         }
     }
@@ -492,29 +496,29 @@ class CommunityPluginEngine @Inject constructor(
             PluginManifest(
                 id = "base58_encoder",
                 name = "Base58 Encoder",
-                version = "1.1.0",
+                version = "2.0.0",
                 author = "GETMODDEVICE",
                 description = "Encodes UTF-8 payloads using Bitcoin/IPFS Base58 alphabet with zero-byte preservation.",
                 badge = "BASE58",
-                sampleInput = "DevForge-v1.1.0-node",
+                sampleInput = "DevForge-v2.0.0-node",
                 isBuiltIn = true,
                 steps = listOf(PluginStep(type = PluginStepType.BASE58_ENCODE))
             ),
             PluginManifest(
                 id = "base58_decoder",
                 name = "Base58 Decoder",
-                version = "1.1.0",
+                version = "2.0.0",
                 author = "GETMODDEVICE",
                 description = "Decodes Base58 strings back to UTF-8 text.",
                 badge = "BASE58",
-                sampleInput = encodeBase58("DevForge-v1.1.0-node".toByteArray(Charsets.UTF_8)),
+                sampleInput = encodeBase58("DevForge-v2.0.0-node".toByteArray(Charsets.UTF_8)),
                 isBuiltIn = true,
                 steps = listOf(PluginStep(type = PluginStepType.BASE58_DECODE))
             ),
             PluginManifest(
                 id = "bech32_encoder",
                 name = "Bech32 Encoder (BIP-173)",
-                version = "1.1.0",
+                version = "2.0.0",
                 author = "GETMODDEVICE",
                 description = "Encodes payloads with BIP-173 polymod error-detection checksum under the 'df1' prefix.",
                 badge = "BECH32",
@@ -525,7 +529,7 @@ class CommunityPluginEngine @Inject constructor(
             PluginManifest(
                 id = "bech32_decoder",
                 name = "Bech32 Decoder (BIP-173)",
-                version = "1.1.0",
+                version = "2.0.0",
                 author = "GETMODDEVICE",
                 description = "Verifies BIP-173 checksum and decodes Bech32 payload back to UTF-8.",
                 badge = "BECH32",
@@ -536,7 +540,7 @@ class CommunityPluginEngine @Inject constructor(
             PluginManifest(
                 id = "log_pii_redactor",
                 name = "Log PII & Bearer Redactor",
-                version = "1.1.0",
+                version = "2.0.0",
                 author = "Community",
                 description = "Multi-step regex pipeline scrubbing Bearer tokens, IPv4 addresses, and emails from crash logs.",
                 badge = "SANITIZE",
@@ -567,7 +571,7 @@ class CommunityPluginEngine @Inject constructor(
             PluginManifest(
                 id = "line_pipeline_normalizer",
                 name = "Unique Sorted List Formatter",
-                version = "1.1.0",
+                version = "2.0.0",
                 author = "Community",
                 description = "Trims whitespace, deduplicates lines, sorts lexicographically, and wraps with line count header.",
                 badge = "PIPELINE",

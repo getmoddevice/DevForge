@@ -64,6 +64,7 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Schema
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
@@ -563,7 +564,7 @@ private fun DevForgeHeader(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "29 CHECKS",
+                                    text = "32 CHECKS",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = CyanElectric
                                 )
@@ -647,7 +648,7 @@ private fun FlagshipLocalAiCard(
                         StatusPill("FLAGSHIP #25", VioletAccent, VioletDim)
                     }
                     Text(
-                        text = "Load local .task / .bin LLMs via SAF • 100% offline MediaPipe NPU/GPU",
+                        text = "Offline MediaPipe .task/.bin LLMs + Agentic MCP @tool host",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         maxLines = 2
@@ -1360,7 +1361,7 @@ private fun SearchToolBar(
         },
         placeholder = {
             Text(
-                text = "Filter 26 tools (HTTP, JSON, JWT, RSA, APK, AI, Plugins)...",
+                text = "Filter 27 tools (gRPC, GraphQL, HTTP, JSON, JWT, AI, Plugins)...",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextMuted
             )
@@ -1500,7 +1501,7 @@ private fun QuickPipeBar(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Stage clipboard text or run the sample JSON -> Kotlin pipeline across 26 tools.",
+                        text = "Stage clipboard text or run the sample JSON -> Kotlin pipeline across 27 tools.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -1763,7 +1764,7 @@ private fun WorkbenchStatusFooter(
                 )
             }
             StatusPill(
-                text = "29 CHECKS • LOCAL",
+                text = "32 CHECKS • LOCAL",
                 color = EmeraldTerminal,
                 containerColor = EmeraldDim.copy(alpha = 0.6f)
             )
@@ -1785,6 +1786,7 @@ private fun toolIcon(tool: DevToolId): ImageVector = when (tool) {
     DevToolId.NETWORK_PORT_SCANNER -> Icons.Rounded.Radar
     DevToolId.URL_PARSER_BUILDER -> Icons.Rounded.Link
     DevToolId.PING_LATENCY_MONITOR -> Icons.Rounded.NetworkCheck
+    DevToolId.GRPC_GRAPHQL_LAB -> Icons.Rounded.Schema
     DevToolId.JSON_YAML_FORMATTER -> Icons.Rounded.DataObject
     DevToolId.JSON_TO_CODE -> Icons.Rounded.Code
     DevToolId.REGEX_TESTER -> Icons.AutoMirrored.Rounded.ManageSearch
@@ -1814,6 +1816,7 @@ private fun toolAccent(tool: DevToolId): Color = when (tool) {
     DevToolId.NETWORK_PORT_SCANNER -> VioletAccent
     DevToolId.URL_PARSER_BUILDER -> CyanElectric
     DevToolId.PING_LATENCY_MONITOR -> EmeraldTerminal
+    DevToolId.GRPC_GRAPHQL_LAB -> VioletAccent
 
     DevToolId.JSON_YAML_FORMATTER -> EmeraldTerminal
     DevToolId.JSON_TO_CODE -> CyanElectric

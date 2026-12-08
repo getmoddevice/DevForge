@@ -19,7 +19,8 @@ enum class PluginStepType(val label: String) {
     SORT_LINES("Sort Lines"),
     DEDUP_LINES("Deduplicate Lines"),
     JSON_PRETTY("JSON Pretty-Print"),
-    JSON_MINIFY("JSON Minify")
+    JSON_MINIFY("JSON Minify"),
+    SCRIPT_EVAL("Script Sandbox")
 }
 
 @Serializable
@@ -29,6 +30,7 @@ data class PluginStep(
     val replacement: String = "",
     val template: String = "{{input}}",
     val hrp: String = "df",
+    val script: String = "",
     val ignoreCase: Boolean = false,
     val multiline: Boolean = false
 )

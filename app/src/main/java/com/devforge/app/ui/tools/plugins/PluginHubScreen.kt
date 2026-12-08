@@ -318,6 +318,123 @@ fun PluginHubScreen(
                         )
                     }
                 }
+            } else if (state.selectedTab == PluginHubTab.SCRIPT) {
+                item {
+                    SectionCard(
+                        title = "SANDBOXED SCRIPT PRESETS (ISOLATED)",
+                        trailing = {
+                            StatusPill(
+                                text = "NO FS/NET",
+                                color = EmeraldTerminal,
+                                containerColor = EmeraldDim
+                            )
+                        }
+                    ) {
+                        Text(
+                            text = "Deterministic JS-like DSL, bitwise/hex ops, and JSONPath queries bounded to 2,000 steps.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(state.scriptPresets, key = { it.id }) { preset ->
+                                FilterChip(
+                                    selected = preset.id == state.selectedScriptPresetId,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.selectScriptPreset(preset)
+                                    },
+                                    label = {
+                                        Text("${preset.title} [${preset.badge}]", style = MaterialTheme.typography.labelSmall)
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = CyanDim,
+                                        selectedLabelColor = CyanElectric
+                                    ),
+                                    modifier = Modifier.testTag("script_preset_${preset.id}")
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    SectionCard(title = "SCRIPT SOURCE (`input` BOUND)") {
+                        DevCodeEditor(
+                            value = state.scriptSource,
+                            onValueChange = viewModel::setScriptSource,
+                            language = CodeLanguage.KOTLIN,
+                            label = "DSL / JSONPath / Bitwise",
+                            minHeight = 120.dp,
+                            placeholder = "let val = jsonPath(input, \"$.id\"); val |> base58Encode()",
+                            fieldTestTag = "plugin_script_editor"
+                        )
+
+                        DevCodeEditor(
+                            value = state.scriptInput,
+                            onValueChange = viewModel::setScriptInput,
+                            language = CodeLanguage.PLAIN,
+                            label = "input",
+                            minHeight = 90.dp,
+                            placeholder = "Payload bound to 'input'...",
+                            fieldTestTag = "plugin_script_input"
+                        )
+
+                        Button(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.executeSandboxedScript()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = EmeraldTerminal,
+                                contentColor = AmoledBlack
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("plugin_script_run_button")
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Execute Sandboxed Script", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+
+                state.scriptResult?.let { sRes ->
+                    item {
+                        SectionCard(
+                            title = "SANDBOX EXECUTION TRACE",
+                            trailing = {
+                                StatusPill(
+                                    text = "${sRes.stepCount} STEPS • ${sRes.durationMs}ms",
+                                    color = AmberMetric,
+                                    containerColor = AmberDim
+                                )
+                            }
+                        ) {
+                            sRes.traceLogs.forEach { line ->
+                                Text(
+                                    text = "• $line",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                    }
+
+                    item {
+                        TerminalOutputCard(
+                            title = "SANDBOX SCRIPT OUTPUT",
+                            content = sRes.output,
+                            mimeType = sRes.outputMime,
+                            onPipeOutput = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showPipeSheet = true
+                            }
+                        )
+                    }
+                }
             } else {
                 item {
                     SectionCard(

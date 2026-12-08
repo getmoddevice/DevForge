@@ -179,7 +179,7 @@ fun SelfTestScreen(
                                             color = TextPrimary
                                         )
                                         Text(
-                                            text = "Non-destructive verification across 26 tools, PipeRecipeCodec, ToolPipe & Keystore",
+                                            text = "Non-destructive verification across 27 tools, MCP Bridge, Script Sandbox & Keystore",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TextSecondary
                                         )

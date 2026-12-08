@@ -10,6 +10,9 @@ import com.devforge.app.core.pipe.ToolPipeEngine
 import com.devforge.app.core.plugins.CommunityPluginEngine
 import com.devforge.app.core.plugins.PluginExecutionResult
 import com.devforge.app.core.plugins.PluginManifest
+import com.devforge.app.core.plugins.SandboxedScriptEngine
+import com.devforge.app.core.plugins.ScriptExecutionResult
+import com.devforge.app.core.plugins.ScriptPreset
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +26,8 @@ import java.io.IOException
 import javax.inject.Inject
 
 enum class PluginHubTab(val label: String) {
-    SANDBOX("Sandbox Runner"),
+    SANDBOX("Plugins"),
+    SCRIPT("Script Sandbox"),
     REGISTRY("Registry & Import")
 }
 
@@ -31,8 +35,13 @@ data class PluginHubUiState(
     val selectedTab: PluginHubTab = PluginHubTab.SANDBOX,
     val plugins: List<PluginManifest> = CommunityPluginEngine.builtInPlugins(),
     val selectedPluginId: String = "base58_encoder",
-    val inputText: String = "DevForge-v1.1.0-node",
+    val inputText: String = "DevForge-v2.0.0-node",
     val lastResult: PluginExecutionResult? = null,
+    val scriptPresets: List<ScriptPreset> = SandboxedScriptEngine.PRESETS,
+    val selectedScriptPresetId: String = SandboxedScriptEngine.PRESETS.first().id,
+    val scriptSource: String = SandboxedScriptEngine.PRESETS.first().script,
+    val scriptInput: String = SandboxedScriptEngine.PRESETS.first().sampleInput,
+    val scriptResult: ScriptExecutionResult? = null,
     val registryUrl: String = CommunityPluginEngine.DEFAULT_REGISTRY_URL,
     val manifestJsonInput: String = SAMPLE_CUSTOM_MANIFEST,
     val isSyncing: Boolean = false,
@@ -52,7 +61,7 @@ data class PluginHubUiState(
               "author": "Community",
               "description": "Normalizes spaces to hyphens and appends a formatted tag.",
               "badge": "SLUG",
-              "sampleInput": "DevForge Release v1.1.0",
+              "sampleInput": "DevForge Release v2.0.0",
               "steps": [
                 {
                   "type": "REGEX_REPLACE",
@@ -73,6 +82,7 @@ data class PluginHubUiState(
 class PluginHubViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val pluginEngine: CommunityPluginEngine,
+    private val scriptEngine: SandboxedScriptEngine,
     val toolPipeEngine: ToolPipeEngine
 ) : ViewModel() {
 
@@ -112,10 +122,67 @@ class PluginHubViewModel @Inject constructor(
     fun applyPipePayload(payload: PipePayload) {
         _uiState.update {
             it.copy(
-                selectedTab = PluginHubTab.SANDBOX,
                 inputText = payload.data,
+                scriptInput = payload.data,
                 error = null,
                 statusMessage = "Loaded ${payload.byteSize} B from Pipe"
+            )
+        }
+    }
+
+    fun selectScriptPreset(preset: ScriptPreset) {
+        _uiState.update {
+            it.copy(
+                selectedScriptPresetId = preset.id,
+                scriptSource = preset.script,
+                scriptInput = preset.sampleInput,
+                scriptResult = null,
+                error = null
+            )
+        }
+    }
+
+    fun setScriptSource(source: String) {
+        _uiState.update { it.copy(scriptSource = source, error = null) }
+    }
+
+    fun setScriptInput(input: String) {
+        _uiState.update { it.copy(scriptInput = input, error = null) }
+    }
+
+    fun executeSandboxedScript() {
+        val snapshot = _uiState.value
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.Default) {
+                scriptEngine.execute(snapshot.scriptSource, snapshot.scriptInput)
+            }
+            outcome.fold(
+                onSuccess = { res ->
+                    _uiState.update {
+                        it.copy(
+                            scriptResult = res,
+                            error = null,
+                            statusMessage = "Sandbox executed ${res.stepCount} steps in ${res.durationMs}ms"
+                        )
+                    }
+                    if (res.output.isNotBlank()) {
+                        toolPipeEngine.stageOutput(
+                            PipePayload(
+                                data = res.output,
+                                mimeType = res.outputMime,
+                                sourceToolId = DevToolId.PLUGIN_HUB.id
+                            )
+                        )
+                    }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            scriptResult = null,
+                            error = err.message ?: "Script sandbox error"
+                        )
+                    }
+                }
             )
         }
     }
@@ -285,7 +352,24 @@ class PluginHubViewModel @Inject constructor(
     }
 
     fun buildOutputPayload(): PipePayload? {
-        val res = _uiState.value.lastResult ?: return null
+        val state = _uiState.value
+        if (state.selectedTab == PluginHubTab.SCRIPT) {
+            val sRes = state.scriptResult
+            if (sRes != null && sRes.output.isNotBlank()) {
+                return PipePayload(
+                    data = sRes.output,
+                    mimeType = sRes.outputMime,
+                    sourceToolId = DevToolId.PLUGIN_HUB.id
+                )
+            }
+        }
+        val res = state.lastResult ?: state.scriptResult?.let {
+            return if (it.output.isBlank()) null else PipePayload(
+                data = it.output,
+                mimeType = it.outputMime,
+                sourceToolId = DevToolId.PLUGIN_HUB.id
+            )
+        } ?: return null
         if (res.output.isBlank()) return null
         return PipePayload(
             data = res.output,

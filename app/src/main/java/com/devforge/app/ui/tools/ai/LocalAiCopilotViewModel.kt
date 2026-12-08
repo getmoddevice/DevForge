@@ -5,6 +5,9 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.devforge.app.core.ai.McpInvocationResult
+import com.devforge.app.core.ai.McpToolBridge
+import com.devforge.app.core.ai.McpToolDescriptor
 import com.devforge.app.core.pipe.DevToolId
 import com.devforge.app.core.pipe.PipePayload
 import com.devforge.app.core.pipe.ToolPipeEngine
@@ -61,12 +64,15 @@ data class LocalAiCopilotUiState(
     val importProgressText: String = "",
     val isInitializingEngine: Boolean = false,
     val isEngineReady: Boolean = false,
+    val mcpAgentMode: Boolean = true,
+    val availableMcpTools: List<McpToolDescriptor> = McpToolBridge.TOOL_CATALOG,
+    val mcpToolTrace: List<McpInvocationResult> = emptyList(),
     val useGpuBackend: Boolean = true,
     val activeBackendLabel: String = "AUTO",
     val maxTokens: Int = 1024,
     val temperature: Float = 0.4f,
     val selectedPreset: CopilotPreset = CopilotPreset.REGEX,
-    val promptText: String = CopilotPreset.REGEX.samplePrompt,
+    val promptText: String = McpToolBridge.TOOL_CATALOG[1].sampleCallJson,
     val isGenerating: Boolean = false,
     val outputText: String = "",
     val metricsLabel: String = "",
@@ -78,7 +84,8 @@ data class LocalAiCopilotUiState(
 class LocalAiCopilotViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: DevForgeRepository,
-    val toolPipeEngine: ToolPipeEngine
+    val toolPipeEngine: ToolPipeEngine,
+    private val mcpToolBridge: McpToolBridge
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LocalAiCopilotUiState())
@@ -138,6 +145,20 @@ class LocalAiCopilotViewModel @Inject constructor(
 
     fun setPromptText(text: String) {
         _uiState.update { it.copy(promptText = text, error = null) }
+    }
+
+    fun setMcpAgentMode(enabled: Boolean) {
+        _uiState.update { it.copy(mcpAgentMode = enabled, error = null) }
+    }
+
+    fun loadMcpSampleCall(descriptor: McpToolDescriptor) {
+        _uiState.update {
+            it.copy(
+                mcpAgentMode = true,
+                promptText = descriptor.sampleCallJson,
+                error = null
+            )
+        }
     }
 
     fun setUseGpuBackend(useGpu: Boolean) {
@@ -314,22 +335,71 @@ class LocalAiCopilotViewModel @Inject constructor(
         val s = _uiState.value
         val prompt = s.promptText.trim()
         if (prompt.isEmpty()) {
-            _uiState.update { it.copy(error = "Enter a prompt or apply a piped payload first.") }
-            return
-        }
-        val engine = llmInference
-        if (engine == null || !s.isEngineReady) {
-            _uiState.update { it.copy(error = "Load and initialize a local .task or .bin model file first.") }
+            _uiState.update { it.copy(error = "Enter a prompt, @tool invocation, or piped payload first.") }
             return
         }
         if (s.isGenerating) return
 
-        val formattedPrompt = "${s.selectedPreset.systemHint}\n\n$prompt"
+        val engine = llmInference
+        val engineAvailable = engine != null && s.isEngineReady
+
+        if (!engineAvailable && !s.mcpAgentMode) {
+            _uiState.update {
+                it.copy(error = "Load a local .task/.bin model or enable Agentic MCP Mode.")
+            }
+            return
+        }
+
+        if (!engineAvailable && s.mcpAgentMode) {
+            generationStartMs = System.currentTimeMillis()
+            _uiState.update {
+                it.copy(
+                    isGenerating = true,
+                    outputText = "",
+                    mcpToolTrace = emptyList(),
+                    metricsLabel = "Routing offline via MCP Host...",
+                    error = null
+                )
+            }
+            viewModelScope.launch {
+                val trace = mcpToolBridge.routeOfflinePrompt(prompt)
+                val elapsedMs = (System.currentTimeMillis() - generationStartMs).coerceAtLeast(1L)
+                val toolSummary = "${trace.toolCalls.size} MCP tool(s) in ${elapsedMs}ms"
+                _uiState.update {
+                    it.copy(
+                        isGenerating = false,
+                        outputText = trace.synthesizedAnswer,
+                        mcpToolTrace = trace.toolCalls,
+                        metricsLabel = toolSummary,
+                        error = null
+                    )
+                }
+                if (trace.synthesizedAnswer.isNotBlank()) {
+                    toolPipeEngine.stageOutput(
+                        PipePayload(
+                            data = trace.synthesizedAnswer,
+                            mimeType = PipePayload.MIME_TEXT_PLAIN,
+                            sourceToolId = DevToolId.LOCAL_AI_COPILOT.id
+                        )
+                    )
+                }
+            }
+            return
+        }
+
+        val activeEngine = engine ?: return
+        val formattedPrompt = if (s.mcpAgentMode) {
+            "${mcpToolBridge.buildMcpSystemPrompt()}\n${s.selectedPreset.systemHint}\n\n$prompt"
+        } else {
+            "${s.selectedPreset.systemHint}\n\n$prompt"
+        }
+
         generationStartMs = System.currentTimeMillis()
         _uiState.update {
             it.copy(
                 isGenerating = true,
                 outputText = "",
+                mcpToolTrace = emptyList(),
                 metricsLabel = "Running on-device inference...",
                 error = null
             )
@@ -342,7 +412,7 @@ class LocalAiCopilotViewModel @Inject constructor(
                     .setTemperature(s.temperature)
                     .setTopK(40)
                     .build()
-                session = LlmInferenceSession.createFromOptions(engine, sessionOptions)
+                session = LlmInferenceSession.createFromOptions(activeEngine, sessionOptions)
                 activeSession = session
                 session.addQueryChunk(formattedPrompt)
 
@@ -367,16 +437,24 @@ class LocalAiCopilotViewModel @Inject constructor(
                 }
 
                 val fullOutput = session.generateResponseAsync(progressListener).get().orEmpty()
-                val finalOutput = _uiState.value.outputText.ifBlank { fullOutput }
+                val rawOutput = _uiState.value.outputText.ifBlank { fullOutput }
+                val trace = if (s.mcpAgentMode) {
+                    mcpToolBridge.processLlmResponseWithMcp(rawOutput)
+                } else null
+                val finalOutput = trace?.synthesizedAnswer ?: rawOutput
                 val elapsedMs = (System.currentTimeMillis() - generationStartMs).coerceAtLeast(1L)
                 val approxTokens = (finalOutput.length / 4).coerceAtLeast(1)
                 val tps = (approxTokens * 1000.0) / elapsedMs
+                val mcpSuffix = if (trace != null && trace.toolCalls.isNotEmpty()) {
+                    " • ${trace.toolCalls.size} MCP call"
+                } else ""
 
                 _uiState.update {
                     it.copy(
                         outputText = finalOutput,
+                        mcpToolTrace = trace?.toolCalls ?: emptyList(),
                         isGenerating = false,
-                        metricsLabel = "Completed in ${elapsedMs}ms (~${"%.1f".format(tps)} tok/s)"
+                        metricsLabel = "Completed in ${elapsedMs}ms (~${"%.1f".format(tps)} tok/s)$mcpSuffix"
                     )
                 }
                 if (finalOutput.isNotBlank()) {

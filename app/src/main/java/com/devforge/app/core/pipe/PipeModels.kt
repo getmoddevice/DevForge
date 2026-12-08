@@ -97,6 +97,15 @@ enum class DevToolId(
         producesMimeType = PipePayload.MIME_JSON,
         acceptedMimeTypes = setOf(PipePayload.MIME_HOST, PipePayload.MIME_URL, PipePayload.MIME_TEXT_PLAIN)
     ),
+    GRPC_GRAPHQL_LAB(
+        id = "grpc_graphql_lab",
+        module = DevModule.NETWORKING,
+        title = "gRPC & GraphQL Lab",
+        subtitle = "Schema-less Protobuf wire decoder & GraphQL client",
+        badge = "GRPC/GQL",
+        producesMimeType = PipePayload.MIME_JSON,
+        acceptedMimeTypes = setOf(PipePayload.MIME_JSON, PipePayload.MIME_URL, PipePayload.MIME_TEXT_PLAIN)
+    ),
 
     JSON_YAML_FORMATTER(
         id = "json_yaml_formatter",

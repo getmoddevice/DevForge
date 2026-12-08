@@ -38,6 +38,7 @@ import com.devforge.app.ui.module4.gist.GistSyncScreen
 import com.devforge.app.ui.module4.hardware.HardwareProfilerScreen
 import com.devforge.app.ui.module4.markdown.MarkdownPreviewScreen
 import com.devforge.app.ui.tools.ai.LocalAiCopilotScreen
+import com.devforge.app.ui.tools.net.GrpcGraphqlScreen
 import com.devforge.app.ui.tools.plugins.PluginHubScreen
 import kotlinx.serialization.Serializable
 
@@ -50,6 +51,7 @@ sealed interface DevForgeRoute {
     @Serializable data object NetworkPortScanner : DevForgeRoute
     @Serializable data object UrlParserBuilder : DevForgeRoute
     @Serializable data object PingLatencyMonitor : DevForgeRoute
+    @Serializable data object GrpcGraphqlLab : DevForgeRoute
 
     @Serializable data object JsonYamlFormatter : DevForgeRoute
     @Serializable data object JsonToCode : DevForgeRoute
@@ -138,6 +140,9 @@ fun DevForgeNavHost(
         composable<DevForgeRoute.PingLatencyMonitor> {
             LatencyMonitorScreen(onBack = popBack, onPipeToTool = pipeToTool)
         }
+        composable<DevForgeRoute.GrpcGraphqlLab> {
+            GrpcGraphqlScreen(onBack = popBack, onPipeToTool = pipeToTool)
+        }
 
         composable<DevForgeRoute.JsonYamlFormatter> {
             JsonYamlFormatterScreen(onBack = popBack, onPipeToTool = pipeToTool)
@@ -221,6 +226,7 @@ private fun DevToolId.toRoute(): DevForgeRoute = when (this) {
     DevToolId.NETWORK_PORT_SCANNER -> DevForgeRoute.NetworkPortScanner
     DevToolId.URL_PARSER_BUILDER -> DevForgeRoute.UrlParserBuilder
     DevToolId.PING_LATENCY_MONITOR -> DevForgeRoute.PingLatencyMonitor
+    DevToolId.GRPC_GRAPHQL_LAB -> DevForgeRoute.GrpcGraphqlLab
     DevToolId.JSON_YAML_FORMATTER -> DevForgeRoute.JsonYamlFormatter
     DevToolId.JSON_TO_CODE -> DevForgeRoute.JsonToCode
     DevToolId.REGEX_TESTER -> DevForgeRoute.RegexTester

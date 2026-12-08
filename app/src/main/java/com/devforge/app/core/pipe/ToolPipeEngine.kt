@@ -11,7 +11,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Reactive Unix-style in-memory payload bus connecting all 26 developer tools.
+ * Reactive Unix-style in-memory payload bus connecting all 27 developer tools.
  * Tracks the active staged [PipePayload], bounded execution history, per-tool staged inputs,
  * macro workflow step recording, and first-run sample pipeline presets.
  */
@@ -135,6 +135,6 @@ class ToolPipeEngine @Inject constructor() {
 
     companion object {
         const val SAMPLE_RAW_JSON =
-            "{\"service\":\"devforge-edge\",\"version\":\"1.1.0\",\"healthy\":true,\"latencyMs\":14,\"nodes\":[\"ap-south-1\",\"eu-central-1\"]}"
+            "{\"service\":\"devforge-edge\",\"version\":\"2.0.0\",\"healthy\":true,\"latencyMs\":14,\"nodes\":[\"ap-south-1\",\"eu-central-1\"]}"
     }
 }

@@ -1,8 +1,8 @@
 # DevForge
 
-**Offline-First Android Engineering Workbench • 26 Local Developer Tools • Unix ToolPipe Bus • Hardware Keystore Vault**
+**Offline-First Android Engineering Workbench • 27 Local Developer Tools • Agentic MCP Host • Sandboxed Script DSL • gRPC/GraphQL Lab**
 
-**Project:** DevForge (`v1.1.0`)  
+**Project:** DevForge (`v2.0.0`)  
 **Brand & Lead Developer:** **GETMODDEVICE — Md Jubair**  
 **Official Repository:** https://github.com/getmoddevice/DevForge  
 **Contact:** `getmoddeviceofficial@gmail.com`
@@ -11,7 +11,7 @@
 
 ## Overview
 
-DevForge turns an Android device into a self-contained, zero-telemetry developer workbench built with **Kotlin**, **Jetpack Compose (Material 3 AMOLED `#000000`)**, **Hilt**, **Room**, **AndroidKeyStore AES-256-GCM**, and **MediaPipe GenAI**. Every core utility runs locally on-device—from HTTP/WebSocket debugging, AST code generation, and RSA/JWT cryptography to sandboxed community plugins and on-device LLM inference.
+DevForge turns an Android device into a self-contained, zero-telemetry developer workbench built with **Kotlin**, **Jetpack Compose (Material 3 AMOLED `#000000`)**, **Hilt**, **Room**, **AndroidKeyStore AES-256-GCM**, and **MediaPipe GenAI**. Every utility runs locally on-device—from HTTP/WebSocket, schema-less Protobuf wire decoding, GraphQL introspection, and AST code generation to an offline **Agentic MCP Tool-Calling Bridge**, a **Sandboxed Script Runner**, and hardware-backed cryptographic vaults.
 
 For full system internals, trust boundaries, and ADRs, see [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
@@ -19,7 +19,7 @@ For full system internals, trust boundaries, and ADRs, see [`ARCHITECTURE.md`](.
 
 ## Visual Preview
 
-| Dashboard & Pipe Bus | Cross-Tool Pipeline & Macros | System Diagnostics (29 Checks) |
+| Dashboard & Pipe Bus | Cross-Tool Pipeline & Macros | System Diagnostics (32 Checks) |
 |---|---|---|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![ToolPipe](docs/screenshots/toolpipe.png) | ![Self-Test](docs/screenshots/selftest.png) |
 
@@ -29,21 +29,22 @@ For full system internals, trust boundaries, and ADRs, see [`ARCHITECTURE.md`](.
 
 ## 30-Second Quick Start
 
-1. **Explore the Dashboard:** Inspect live header status indicators for your device's **Hardware Keystore** (`STRONGBOX` / `TEE VAULT` / `KEYSTORE`) and **System Diagnostics** (`29 CHECKS`).
-2. **Try Cross-Tool Piping in One Tap:** Tap **`Sample Pipe`** inside the **UNIX PIPE BUS** card to execute the built-in **Sample Pipeline Preset** (`Raw JSON -> Pretty JSON -> Typed Kotlin @Serializable Model`) and inspect or route the generated output.
-3. **Test Tools Instantly Without Typing:** REST & WebSocket, JSON/YAML Formatter, Regex Tester, Code Diff Checker, JWT Debugger, and Cron Simulator each include a one-tap **`Sample`** button to load realistic payloads immediately.
-4. **Verify Every Engine On-Device:** Tap **`29 CHECKS`** in the Dashboard header (or open **About & Legal -> System Diagnostics**) and tap **`RUN ALL ENGINE TESTS (29)`** to run non-destructive self-checks across every engine.
+1. **Explore the Dashboard:** Inspect live header status indicators for your device's **Hardware Keystore** (`STRONGBOX` / `TEE VAULT` / `KEYSTORE`) and **System Diagnostics** (`32 CHECKS`).
+2. **Try Cross-Tool Piping in One Tap:** Tap **`Sample Pipe`** inside the **UNIX PIPE BUS** card to execute the built-in **Sample Pipeline Preset** (`Raw JSON -> Pretty JSON -> Typed Kotlin @Serializable Model`).
+3. **Run Agentic MCP Tools Offline:** Open **Local AI Co-Pilot (#25)** with **Agentic MCP Mode** enabled and tap any `@tool` preset chip (`jwt_decode`, `cron_next_run`, `dns_ssl_lookup`, `base58_hash`, `regex_match`, `uuid_ulid`)—or ask in natural language even without loading GGUF/MediaPipe weights.
+4. **Execute Sandboxed DSL Scripts & Decode Wire Frames:** Run JSONPath and bitwise/hex transforms in **Plugin Hub (#26 -> Script Sandbox)** or inspect schema-less gRPC/Protobuf binary frames and GraphQL schemas in **gRPC & GraphQL Lab (#27)**.
+5. **Verify Every Engine On-Device:** Tap **`32 CHECKS`** in the Dashboard header (or open **About & Legal -> System Diagnostics**) and tap **`RUN ALL ENGINE TESTS (32)`**.
 
 ---
 
 ## Concrete Multi-Tool Workflows
 
-1. **API Response -> Formatted JSON -> Kotlin/TypeScript Models**
-   - Send a request in **REST & WebSocket** (or tap **`Sample`**) -> tap **`Pipe`** -> route `application/json` to **JSON/YAML Formatter** -> pipe formatted output into **JSON to Code** to generate Kotlin, TypeScript, Dart, or Rust data structures.
+1. **GraphQL Introspection / Protobuf Wire Tree -> JSON/YAML -> Kotlin Models**
+   - Decode binary gRPC/Protobuf wire hex (or run a GraphQL `__schema` query) in **gRPC & GraphQL Lab (#27)** -> tap **`Format JSON`** or **`To Code`** to pipe directly into **JSON/YAML Formatter (#7)** or **JSON to Code (#8)**.
 2. **Shareable Deep-Link Automation (`devforge://pipe`)**
-   - Open **Macros & QS Tile** -> record or compose a chain -> tap **Share** to generate a compressed `devforge://pipe?recipe=...` deep link or QR-ready JSON -> tapping the link on any Android device launches `MainActivity` and imports the workflow automatically.
-3. **PC-to-Phone LAN Transfer + Secret Audit**
-   - Toggle **PC Web-Bridge (`:9090`)** -> enter the randomized 6-character session PIN in your desktop browser -> push a config snippet from PC -> route directly into **Secret Leak Scan** or **Crypto & Hash Lab** without touching any cloud server.
+   - Open **Macros & QS Tile** -> record or compose a chain -> tap **Share** to generate a compressed `devforge://pipe?recipe=...` deep link or QR-ready JSON -> tapping the link launches `MainActivity` and imports the workflow automatically.
+3. **PC-to-Phone LAN Transfer + Script Sandbox + Secret Audit**
+   - Toggle **PC Web-Bridge (`:9090`)** -> enter the randomized 6-character session PIN in your desktop browser -> push a payload -> run a **Script Sandbox** pipeline (`jsonPath` + `xorHex` / redaction) and pipe into **Secret Leak Scan (#18)**.
 
 ---
 
@@ -58,6 +59,7 @@ For full system internals, trust boundaries, and ADRs, see [`ARCHITECTURE.md`](.
 | 4 | **Subnet & Port Scan** | Asynchronous LAN host discovery and TCP port reachability scanner |
 | 5 | **URL Query Builder** | Bidirectional decomposition of scheme, host, port, path, fragment, and percent-encoded parameters |
 | 6 | **Latency Monitor** | Real-time TCP/HTTP RTT canvas telemetry with min, avg, max, jitter, and loss counters |
+| 27 | **gRPC & GraphQL Lab** | Schema-less Protobuf & 5B gRPC frame wire decoder (varint, fixed32/64, nested trees) + GraphQL query/`__schema` client |
 
 ### Module 2 — Data, Parsing & Code Engines (`M2`)
 | # | Tool | Capabilities |
@@ -88,22 +90,24 @@ For full system internals, trust boundaries, and ADRs, see [`ARCHITECTURE.md`](.
 | 22 | **Color & WCAG 2.1** | HEX/RGB/HSL/CMYK conversions and WCAG AA/AAA contrast ratios |
 | 23 | **Markdown Studio** | Live Markdown previewer with fenced code blocks and table formatting |
 | 24 | **GitHub Gist Sync** | Optional user-triggered Gist backup with Keystore-encrypted PAT storage |
-| 25 | **Local AI Co-Pilot** | Offline `.task` / `.bin` / `.litertlm` LLM inference via MediaPipe GenAI (GPU/NPU with CPU fallback) |
-| 26 | **Plugin Hub (Community)** | Sandboxed declarative JSON micro-plugins (Regex chains, Base58, BIP-173 Bech32, templates) + optional registry sync |
+| 25 | **Local AI Co-Pilot** | Offline `.task` / `.bin` / `.litertlm` MediaPipe LLM inference + **Agentic MCP Mode** (`@tool` schemas & offline fallback router) |
+| 26 | **Plugin Hub (Community)** | Declarative JSON micro-plugins (Base58, BIP-173 Bech32, Regex chains) + **Sandboxed Script Runner** (`|>` pipelines, bitwise/hex, JSONPath) |
 
 ### Core Engines
 - **`ToolPipeEngine`**: Reactive MIME payload bus + 16-entry ring buffer + macro chain recorder + Sample Pipeline preset.
-- **`MacroEngine`**: Multi-step workflow executor on `Dispatchers.Default`.
-- **`PipeRecipeCodec`**: GZIP-bounded Base64Url codec for `devforge://pipe?recipe=...` deep links and QR JSON.
+- **`McpToolBridge`**: Offline Model Context Protocol host parsing `@tool` JSON invocations across 6 native engines with deterministic offline prompt routing.
+- **`SandboxedScriptEngine`**: Deterministic, step- and memory-bounded DSL interpreter isolated from Android OS filesystem/network APIs.
+- **`ProtobufWireDecoder`**: Schema-less recursive binary wire parser and gRPC 5-byte length-prefixed frame detector.
+- **`MacroEngine` & `PipeRecipeCodec`**: Multi-step workflow executor + GZIP-bounded Base64Url codec for `devforge://pipe?recipe=...`.
 - **`LocalWebBridgeServer`**: PIN-gated local Wi-Fi companion server (`0.0.0.0:9090`).
 - **`KeystoreCryptoManager` & `BiometricVaultManager`**: AES-256-GCM StrongBox/TEE encryption and `BIOMETRIC_STRONG` vault gating.
-- **`DevForgeSelfTestRunner`**: 29 automated non-destructive checks covering all 26 tools and core infrastructure.
+- **`DevForgeSelfTestRunner`**: 32 automated non-destructive checks covering all 27 tools and core infrastructure.
 
 ---
 
 ## Local AI Co-Pilot Model Setup
 
-1. Download any compatible MediaPipe Tasks GenAI weight file (e.g., Gemma `.task`, `.bin`, or `.litertlm`) to your Android device.
+1. Download any compatible MediaPipe Tasks GenAI weight file (e.g., Gemma `.task`, `.bin`, or `.litertlm`) to your Android device—or enable **Agentic MCP Mode** to run built-in local tool calls immediately with zero model download.
 2. Open **Local AI Co-Pilot (#25)** and import the model via Android's Storage Access Framework (`Open File`).
 3. Models are copied into app-private storage (`filesDir/local_models/`), run strictly offline on GPU or CPU fallback, and release native memory cleanly when cleared or exited.
 
@@ -116,7 +120,7 @@ For full system internals, trust boundaries, and ADRs, see [`ARCHITECTURE.md`](.
 
 ### Local Commands
 ```bash
-# Run Robolectric & unit test suite (29-check diagnostics + plugin/recipe codec tests)
+# Run Robolectric & unit test suite (32-check diagnostics + v2.0 MCP/Script/Protobuf + plugin/recipe tests)
 gradle :app:testDebugUnitTest
 
 # Run Android Lint verification

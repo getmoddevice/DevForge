@@ -59,7 +59,7 @@ data class RestWsUiState(
     val headers: List<HeaderPair> = listOf(
         HeaderPair("Accept", "application/json"),
         HeaderPair("Content-Type", "application/json"),
-        HeaderPair("User-Agent", "DevForge/1.1.0 (Android)")
+        HeaderPair("User-Agent", "DevForge/2.0.0 (Android)")
     ),
     val requestBody: String = "{\n  \"service\": \"telemetry-ingest\",\n  \"level\": \"info\",\n  \"traceId\": \"4bf92f3577b34da6a3ce929d0e0e4736\"\n}",
     val isLoading: Boolean = false,
@@ -144,7 +144,7 @@ class RestWsViewModel @Inject constructor(
                     headers = listOf(
                         HeaderPair("Accept", "application/json"),
                         HeaderPair("Content-Type", "application/json"),
-                        HeaderPair("X-DevForge-Client", "android-v1.1.0")
+                        HeaderPair("X-DevForge-Client", "android-v2.0.0")
                     ),
                     requestBody = "{\n  \"service\": \"devforge-gateway\",\n  \"event\": \"health.check\",\n  \"region\": \"ap-south-1\",\n  \"retries\": 2\n}",
                     error = null

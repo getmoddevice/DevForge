@@ -8,8 +8,10 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Build
 import android.util.Base64
+import com.devforge.app.core.ai.McpToolBridge
 import com.devforge.app.core.macro.MacroStep
 import com.devforge.app.core.macro.MacroWorkflow
+import com.devforge.app.core.net.ProtobufWireDecoder
 import com.devforge.app.core.pipe.DevModule
 import com.devforge.app.core.pipe.DevToolId
 import com.devforge.app.core.pipe.PipePayload
@@ -19,6 +21,7 @@ import com.devforge.app.core.plugins.CommunityPluginEngine
 import com.devforge.app.core.plugins.PluginManifest
 import com.devforge.app.core.plugins.PluginStep
 import com.devforge.app.core.plugins.PluginStepType
+import com.devforge.app.core.plugins.SandboxedScriptEngine
 import com.devforge.app.core.security.BiometricVaultManager
 import com.devforge.app.core.security.KeystoreCryptoManager
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
@@ -95,21 +98,25 @@ data class DiagnosticProgressUpdate(
 )
 
 /**
- * Executes 29 non-destructive verification checks across all 26 developer tools,
- * [PipeRecipeCodec], [ToolPipeEngine], and AndroidKeyStore/biometric infrastructure on [Dispatchers.Default].
+ * Executes 32 non-destructive verification checks across all 27 developer tools,
+ * [McpToolBridge], [SandboxedScriptEngine], [PipeRecipeCodec], [ToolPipeEngine],
+ * and AndroidKeyStore/biometric infrastructure on [Dispatchers.Default].
  */
 @Singleton
 class DevForgeSelfTestRunner @Inject constructor(
     @ApplicationContext private val context: Context,
     private val okHttpClient: OkHttpClient,
     private val keystoreCryptoManager: KeystoreCryptoManager,
-    private val biometricVaultManager: BiometricVaultManager
+    private val biometricVaultManager: BiometricVaultManager,
+    private val mcpToolBridge: McpToolBridge,
+    private val sandboxedScriptEngine: SandboxedScriptEngine,
+    private val protobufWireDecoder: ProtobufWireDecoder
 ) {
     private data class CheckSpec(
         val id: String,
         val name: String,
         val category: DiagnosticCategory,
-        val block: () -> String
+        val block: suspend () -> String
     )
 
     /** Streams incremental [DiagnosticProgressUpdate] snapshots as each engine check completes. */
@@ -610,7 +617,7 @@ class DevForgeSelfTestRunner @Inject constructor(
             name = "26. Community Plugin Hub (Base58/Bech32)",
             category = DiagnosticCategory.MODULE_4
         ) {
-            val raw = byteArrayOf(0, 0, 1, 2, 3) + "DevForge-v1.1.0".toByteArray(Charsets.UTF_8)
+            val raw = byteArrayOf(0, 0, 1, 2, 3) + "DevForge-v2.0.0".toByteArray(Charsets.UTF_8)
             val b58 = CommunityPluginEngine.encodeBase58(raw)
             val decoded58 = CommunityPluginEngine.decodeBase58(b58)
             require(b58.startsWith("11") && decoded58.contentEquals(raw)) {
@@ -637,8 +644,66 @@ class DevForgeSelfTestRunner @Inject constructor(
             "Base58, BIP-173 Bech32 & sandboxed regex/template pipeline verified"
         },
         CheckSpec(
+            id = DevToolId.GRPC_GRAPHQL_LAB.id,
+            name = "27. gRPC & GraphQL Lab",
+            category = DiagnosticCategory.MODULE_1
+        ) {
+            val decoded = protobufWireDecoder.decode(ProtobufWireDecoder.SAMPLE_WIRE_HEX).getOrThrow()
+            require(decoded.fields.size == 4 && decoded.fields[2].nestedFields.size == 2) {
+                "Protobuf schema-less wire AST decode mismatch"
+            }
+            val grpcHex = "00" + "%08x".format(ProtobufWireDecoder.SAMPLE_WIRE_HEX.length / 2) +
+                ProtobufWireDecoder.SAMPLE_WIRE_HEX
+            val grpcDecoded = protobufWireDecoder.decode(grpcHex).getOrThrow()
+            require(grpcDecoded.hasGrpcFrameHeader && grpcDecoded.fields.size == 4) {
+                "gRPC 5-byte frame header stripping failed"
+            }
+            val gqlPayload = JSONObject().put("query", "query { __schema { queryType { name } } }")
+            require("query" in gqlPayload.toString()) { "GraphQL payload serialization failed" }
+            "Decoded ${decoded.fields.size} Protobuf wire fields (+ nested tree) & 5B gRPC frame"
+        },
+        CheckSpec(
+            id = "core_mcp_tool_bridge",
+            name = "28. Agentic MCP Tool Bridge",
+            category = DiagnosticCategory.CORE_SYSTEM
+        ) {
+            val call = mcpToolBridge.parseToolCall(
+                """@tool {"tool":"cron_next_run","args":{"expression":"*/15 * * * *","count":3}}"""
+            ) ?: error("Failed to parse @tool JSON invocation")
+            val result = mcpToolBridge.invokeTool(call)
+            require(result.success && "nextRuns" in result.outputJson) {
+                "MCP tool execution failed: ${result.summary}"
+            }
+            val fallback = mcpToolBridge.routeOfflinePrompt("generate 2 uuid ids")
+            require(fallback.usedFallbackRouter && fallback.toolCalls.firstOrNull()?.success == true) {
+                "Offline MCP fallback router failed"
+            }
+            "Parsed & invoked @tool (${McpToolBridge.TOOL_CATALOG.size} tools) + offline router OK"
+        },
+        CheckSpec(
+            id = "core_sandboxed_script_engine",
+            name = "29. Sandboxed Script Engine",
+            category = DiagnosticCategory.CORE_SYSTEM
+        ) {
+            val bitwisePreset = SandboxedScriptEngine.PRESETS[1]
+            val bitExec = sandboxedScriptEngine.execute(bitwisePreset.script, bitwisePreset.sampleInput).getOrThrow()
+            require("mask=0x50" in bitExec.output && "crc32=" in bitExec.output) {
+                "Bitwise script preset mismatch: ${bitExec.output}"
+            }
+            val jsonExec = sandboxedScriptEngine.execute(
+                """jsonPath(input, "$.items[*].id") |> jsonMinify()""",
+                """{"items":[{"id":"a"},{"id":"b"}]}"""
+            ).getOrThrow()
+            require(jsonExec.output == """["a","b"]""") { "JSONPath pipeline mismatch: ${jsonExec.output}" }
+            val blocked = sandboxedScriptEngine.execute("Runtime.getRuntime()", "probe")
+            require(blocked.isFailure && blocked.exceptionOrNull() is SecurityException) {
+                "Sandbox failed to block forbidden Runtime reference"
+            }
+            "Executed JSONPath, bitwise XOR & blocked forbidden API call cleanly"
+        },
+        CheckSpec(
             id = "core_pipe_recipe_codec",
-            name = "27. PipeRecipeCodec Deep-Link",
+            name = "30. PipeRecipeCodec Deep-Link",
             category = DiagnosticCategory.CORE_SYSTEM
         ) {
             val sampleMacro = MacroWorkflow(
@@ -667,7 +732,7 @@ class DevForgeSelfTestRunner @Inject constructor(
         },
         CheckSpec(
             id = "core_tool_pipe_engine",
-            name = "28. Unix ToolPipeEngine Router",
+            name = "31. Unix ToolPipeEngine Router",
             category = DiagnosticCategory.CORE_SYSTEM
         ) {
             val isolatedPipe = ToolPipeEngine()
@@ -686,7 +751,7 @@ class DevForgeSelfTestRunner @Inject constructor(
         },
         CheckSpec(
             id = "core_keystore_vault",
-            name = "29. Keystore AES-256-GCM & Biometrics",
+            name = "32. Keystore AES-256-GCM & Biometrics",
             category = DiagnosticCategory.CORE_SYSTEM
         ) {
             val bioCap = biometricVaultManager.checkCapability()
