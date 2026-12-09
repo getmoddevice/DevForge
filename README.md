@@ -19,11 +19,11 @@ For full system internals, trust boundaries, and ADRs, see [`ARCHITECTURE.md`](.
 
 ## Visual Preview
 
-| Dashboard & Pipe Bus | Cross-Tool Pipeline & Macros | System Diagnostics |
+| Dashboard & Pipe Bus | Cross-Tool Pipeline & Macros | System Diagnostics (32 Checks) |
 |---|---|---|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![ToolPipe](docs/screenshots/toolpipe.png) | ![Self-Test](docs/screenshots/selftest.png) |
 
-> *Captured on-device from the DevForge debug build (720×1612).*
+> *Captured on-device from DevForge v2.0.0 (Android 16, 720×1612).*
 
 ---
 
