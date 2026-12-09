@@ -19,11 +19,11 @@ For full system internals, trust boundaries, and ADRs, see [`ARCHITECTURE.md`](.
 
 ## Visual Preview
 
-| Dashboard & Pipe Bus | Cross-Tool Pipeline & Macros | System Diagnostics (32 Checks) |
+| Dashboard & Pipe Bus | Cross-Tool Pipeline & Macros | System Diagnostics |
 |---|---|---|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![ToolPipe](docs/screenshots/toolpipe.png) | ![Self-Test](docs/screenshots/selftest.png) |
 
-> *Screenshot slots are tracked in `docs/screenshots/` for release captures.*
+> *Captured on-device from the DevForge debug build (720×1612).*
 
 ---
 
